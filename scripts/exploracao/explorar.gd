@@ -106,6 +106,8 @@ var porta_alvo := {}       # porta que a Tessa vai abrir quando chegar
 # Relógio da exploração
 var taxa_m := 36.0
 var turno := 0
+var COMIDA: Dictionary = {}   # data/regras/comida.json (regra da casa: comida cura)
+var comeu := {}               # nome -> [janela, itens comidos nela]
 var metros_no_turno := 0.0
 var herois_todos: Array = []   # vivos e caídos (a tocha de quem cai apaga)
 var xp_total := 0
@@ -561,6 +563,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_B: if not fim: _brotar_goblin()
 			KEY_O: _acao_hud("ouvir")
 			KEY_P: _acao_hud("procurar")
+			KEY_C: _acao_hud("comer")
 			KEY_T: if not fim: _arsenal_teste()
 			KEY_I: _acao_hud("ficha")
 			KEY_V: _alternar_dados()   # D move a câmera
@@ -1584,6 +1587,7 @@ func _montar_hud() -> void:
 	hud_ui.definir_grupo(grupo)
 	hud_ui.modo_pedido.connect(func(k): _mudar_modo(k))
 	hud_ui.acao_pedida.connect(_acao_hud)
+	hud_ui.estado_comer = estado_refeicao
 	hud_ui.acao_escolhida.connect(_acao_porta)
 	hud_ui.carta_escolhida.connect(_selecionar)
 	hud_ui.tocha_clicada.connect(_alternar_tocha)
@@ -1673,6 +1677,7 @@ func _acao_hud(acao: String) -> void:
 		"arsenal": if not fim: _arsenal_teste()
 		"ouvir": if not fim and not combate.ativo: _ouvir_aqui()
 		"procurar": if not fim and not combate.ativo and not portas.ocupado: procurar.procurar_sala()
+		"comer": if not fim and not combate.ativo and not portas.ocupado: refeicao()
 		"ficha": _abrir_ficha(combate.vez if combate.ativo and combate.vez and combate.vez.lado == "grupo" else heroi)
 
 ## Teste (tecla T): quem lidera passa para a próxima arma do catálogo, para ver todos os estilos de luta.
@@ -1723,6 +1728,80 @@ func _usar_item(h: Node3D, item) -> void:
 		_:
 			_registrar("[i]%s: o uso deste item entra com as habilidades.[/i]" % inf.nome)
 	_ficha_mudou(h)
+
+# ---------- refeição (comida cura, regra da casa de 30/11) ----------
+
+func _regra_comida() -> Dictionary:
+	if COMIDA.is_empty(): COMIDA = JSON.parse_string(FileAccess.get_file_as_string("res://data/regras/comida.json"))
+	return COMIDA
+
+func _janela() -> int:
+	return turno / int(_regra_comida().janela_turnos)
+
+## Quantos itens `h` ainda pode comer nesta janela.
+func _pode_comer(h: Node3D) -> int:
+	var r := _regra_comida()
+	var c: Array = comeu.get(h.nome, [-1, 0])
+	var feitos: int = int(c[1]) if int(c[0]) == _janela() else 0
+	return int(r.max_por_janela) - feitos
+
+func _comida_no_grupo() -> int:
+	var n := 0
+	for h in vivos():
+		for id in _regra_comida().comidas: n += h.ficha.contar(str(id))
+	return n
+
+## Tira 1 comida: da mochila de quem come; se não tiver, de alguém do grupo. Devolve o nome do item ("" = acabou).
+func _tirar_comida(h: Node3D) -> String:
+	for dono in [h] + vivos():
+		for id in _regra_comida().comidas:
+			if dono.ficha.gastar(str(id)): return str(id)
+	return ""
+
+## Estado do botão: {pode, dica}. Só quem está ferido e ainda tem espaço na janela come.
+func estado_refeicao() -> Dictionary:
+	var r := _regra_comida()
+	var fim_janela := (_janela() + 1) * int(r.janela_turnos)
+	var prox := "%dh%02d" % [fim_janela * 10 / 60, fim_janela * 10 % 60]
+	var linhas: Array = []; var alguem := false
+	for h in vivos():
+		var falta: int = h.pv_max - h.pv; var resta := _pode_comer(h)
+		var est := "cheio até %s" % prox if resta <= 0 else ("sem fome (PV cheio)" if falta <= 0 else "pode comer %d" % mini(resta, ceili(float(falta) / float(r.pv_por_item))))
+		if resta > 0 and falta > 0: alguem = true
+		linhas.append("%s %d/%d PV · %s" % [h.nome, h.pv, h.pv_max, est])
+	var comida := _comida_no_grupo()
+	var pode: bool = alguem and comida > 0 and not combate.ativo and not fim
+	var por_que := "" if pode else (" Ninguém precisa ou pode comer agora." if not alguem else (" Não há comida no grupo." if comida == 0 else ""))
+	return {"pode": pode, "dica": "O grupo para 1 turno (10 min) para comer. %d PV por item, até %d itens por pessoa a cada %d h de jogo. Comida no grupo: %d.%s\n%s" % [
+		int(r.pv_por_item), int(r.max_por_janela), int(r.janela_turnos) / 6, comida, por_que, "\n".join(linhas)]}
+
+## Ação de grupo: todos que estão feridos comem o que precisam (até o limite da janela); passa 1 turno.
+func refeicao() -> void:
+	if not estado_refeicao().pode: return
+	var r := _regra_comida()
+	_registrar("O grupo para e come (1 turno).")
+	for h in vivos():
+		var resta := _pode_comer(h)
+		var falta: int = h.pv_max - h.pv
+		if falta <= 0: continue
+		if resta <= 0:
+			_registrar("%s já está cheio: só volta a comer na próxima janela." % h.nome); continue
+		var quer := mini(resta, ceili(float(falta) / float(r.pv_por_item)))
+		var comidos := {}; var n := 0
+		for k in quer:
+			var id := _tirar_comida(h)
+			if id == "": break
+			comidos[id] = int(comidos.get(id, 0)) + 1; n += 1
+		if n == 0: continue
+		var c: Array = comeu.get(h.nome, [-1, 0])
+		comeu[h.nome] = [_janela(), (int(c[1]) if int(c[0]) == _janela() else 0) + n]
+		var antes: int = h.pv
+		h.pv = mini(h.pv + n * int(r.pv_por_item), h.pv_max)
+		var oque := ", ".join(comidos.keys().map(func(k): return "%d × %s" % [comidos[k], str(Ficha.info({"id": k, "qtd": 1}).get("nome", k)).to_lower()]))
+		_registrar("%s come %s: +%d PV (%d/%d)%s." % [h.nome, oque, h.pv - antes, h.pv, h.pv_max, "" if _pode_comer(h) > 0 else "; agora está cheio"])
+		h.atualizar_rotulo(); _ficha_mudou(h)
+	_passar_turno()
+	hud_ui.refazer()
 
 ## Bebe uma poção de cura (o item já saiu da ficha): anima, toca o som e cura `cura` PV (sem passar do máximo).
 func beber_pocao(h: Node3D, cura := "1d6+1") -> void:
@@ -2611,6 +2690,20 @@ func _linha_de_comando() -> void:
 		for h in grupo:   # o que cada um carrega (itens dados pelas cenas)
 			var its: Array = (h.ficha.cinto + h.ficha.mochila).filter(func(x): return x != null).map(func(x): return "%s×%d" % [x.id, int(x.qtd)])
 			print("EVENTOS itens %s: %s" % [h.nome, ", ".join(its) if not its.is_empty() else "nada"])
+	elif teste == "comer":
+		# Refeição: feridos comem até o limite da janela; depois ficam cheios; na janela seguinte, comem de novo.
+		for h in grupo: h.pv = maxi(h.pv_max - 3, 1)
+		grupo[0].ficha.receber("pão", 6); grupo[1].ficha.receber("pão", 1)
+		var conta := func(): return ", ".join(vivos().map(func(h): return "%s %d/%d" % [h.nome, h.pv, h.pv_max]))
+		print("COMER antes: ", conta.call(), " · comida ", _comida_no_grupo(), " · pode=", estado_refeicao().pode)
+		await refeicao()
+		print("COMER 1ª: ", conta.call(), " · comida ", _comida_no_grupo(), " · pode=", estado_refeicao().pode, " · turno ", turno)
+		await refeicao()
+		print("COMER 2ª (mesma janela): ", conta.call(), " · pode=", estado_refeicao().pode)
+		turno = int(_regra_comida().janela_turnos) * (_janela() + 1)
+		print("COMER janela nova: pode=", estado_refeicao().pode)
+		await refeicao()
+		print("COMER 3ª: ", conta.call(), " · comida ", _comida_no_grupo())
 	elif teste == "deitar":
 		# Pose de deitado (cena do carcereiro): o grupo deita, foto de perto; --levantar levanta de novo.
 		camera.alvo = heroi.position; camera.distancia = 5.0; camera.inclinacao = 40.0; camera.guinada = -30.0
