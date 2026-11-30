@@ -397,10 +397,10 @@ func fala(no: Node3D, camera: Camera3D, nome: String, retrato: String, texto: St
 		_fala_seta.draw_polyline(PackedVector2Array([Vector2(0, 0), Vector2(9, 10), Vector2(18, 0)]), E.OURO_CLARO, 1.0, true))
 	add_child(_fala_seta)
 	_fala_no = no; _fala_pular = false
-	var fim := Time.get_ticks_msec() + int(maxf(2.6, texto.length() * 0.06) * 1000)
-	var minimo := Time.get_ticks_msec() + 350   # o clique que abriu não pula a fala
-	while Time.get_ticks_msec() < fim and is_instance_valid(_fala):
-		if _fala_pular and Time.get_ticks_msec() > minimo: break
+	var fim := Relogio.ms() + int(maxf(2.6, texto.length() * 0.06) * 1000)
+	var minimo := Relogio.ms() + 350   # o clique que abriu não pula a fala
+	while Relogio.ms() < fim and is_instance_valid(_fala):
+		if _fala_pular and Relogio.ms() > minimo: break
 		_fala_pular = false
 		if is_instance_valid(no):
 			var cab := no.global_position + Vector3(0, altura, 0)

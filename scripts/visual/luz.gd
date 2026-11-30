@@ -234,7 +234,7 @@ func set_grade(combate: bool) -> void:
 
 func _process(_dt: float) -> void:
 	# Tochas de parede tremulam: a luz oscila junto com a chama.
-	var s := Time.get_ticks_msec() / 1000.0
+	var s := Relogio.ms() / 1000.0
 	for l in tochas:
 		if l.has_meta("base"):
 			var fz: float = l.get_meta("fase")

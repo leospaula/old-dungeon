@@ -54,6 +54,13 @@ var ativa := false
 var _feitos := {}          # id do evento -> true
 var _alvo_pj: Node3D = null   # personagem que a última opção escolhida pôs em ação
 var escolhas_auto: Array = []   # testes: respostas prontas para as escolhas, na ordem
+var escolhas_teste := false      # veio --escolhas=: se as respostas acabarem, o teste falha em vez de esperar um clique
+
+## Teste sem resposta pronta para uma escolha: falha na hora (sem ninguém para clicar, travaria).
+func _sem_resposta(titulo: String) -> void:
+	if not escolhas_teste: return
+	print("TESTE FALHOU: as respostas de --escolhas acabaram na escolha \"%s\"" % titulo)
+	ex.get_tree().quit(2)
 
 func _init(explorar: Node) -> void:
 	ex = explorar
@@ -116,7 +123,9 @@ func rodar_cena(id: String) -> void:
 	ex.marca_caminho.limpar(); ex.porta_alvo = {}
 	for h in ex.vivos(): h.parar()
 	var cam := [ex.camera.distancia, ex.camera.inclinacao, ex.camera.guinada]
+	var t0 := Relogio.segundos()
 	await rodar(passos)
+	if Relogio.tempos: print("TEMPO cena %s: %.1f s de jogo" % [id, Relogio.segundos() - t0])
 	# A câmera volta ao ângulo do jogador (o alvo fica onde a cena terminou).
 	for i in 3:
 		ex.create_tween().tween_property(ex.camera, ["distancia", "inclinacao", "guinada"][i], cam[i], 1.0).set_trans(Tween.TRANS_SINE)
@@ -587,6 +596,7 @@ func _escolha(p: Dictionary) -> void:
 			if not ops.any(func(o): return o.id == id): id = str(ops[0].id)
 			ex._registrar("[color=#b9a3e3](teste) escolha: %s[/color]" % id)
 		else:
+			_sem_resposta(str(p.get("titulo", "")))
 			ex.hud_ui.dialogo(_trocar(str(p.get("titulo", ""))), texto, ops, func(x): _escolheu.emit(x),
 				str(q.get_meta("retrato", "")) if q else "")
 			id = await _escolheu
@@ -626,6 +636,7 @@ func _distribuir_dados(q: Node3D, dados: Array, p: Dictionary) -> Dictionary:
 		if not escolhas_auto.is_empty() and str(escolhas_auto[0]).begins_with("dado:"):
 			id = str(escolhas_auto.pop_front()).trim_prefix("dado:")
 		else:
+			_sem_resposta("quem pega o d%d" % int(lados))
 			ex.hud_ui.dialogo(_trocar(str(p.get("titulo", "Jogo de dados"))),
 				"%s fica com o d%d. Sobram %s.\n\nQuem pega o [b]d%d[/b]?" % [q.nome, int(p.get("dado_pdm", 20)),
 				", ".join(ordem.slice(ordem.find(lados)).map(func(x): return "d%d" % x)), int(lados)],
@@ -676,6 +687,7 @@ func _jogo_dados(p: Dictionary) -> void:
 		var id: String
 		if not escolhas_auto.is_empty(): id = str(escolhas_auto.pop_front()); ex._registrar("[color=#b9a3e3](teste) escolha: %s[/color]" % id)
 		else:
+			_sem_resposta("jogar ou parar")
 			ex.hud_ui.dialogo(_trocar(str(p.get("titulo", "Jogo de dados"))), texto, [
 				{"id": "jogar", "texto": "Jogar uma rodada"}, {"id": "parar", "texto": "Parar de jogar"}],
 				func(x): _escolheu.emit(x), str(q.get_meta("retrato", "")))

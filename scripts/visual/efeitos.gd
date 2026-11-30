@@ -5,11 +5,9 @@ extends RefCounted
 const FONTE_TAM := 64
 const Sons = preload("res://scripts/visual/sons.gd")
 
-## Congela o jogo por um instante (hit-stop). `dur` em segundos de tempo real.
+## Congela o jogo por um instante (hit-stop). `dur` em segundos (de jogo a 1×).
 static func congelar(no: Node, dur: float) -> void:
-	Engine.time_scale = 0.02
-	await no.get_tree().create_timer(dur, true, false, true).timeout
-	Engine.time_scale = 1.0
+	await Relogio.congelar(no, dur)   # respeita a velocidade do jogo (--velocidade)
 
 ## Texto que sobe e some acima de `pos`.
 static func texto(pai: Node, pos: Vector3, txt: String, cor: Color, escala := 1.0, subir := 0.9, dur := 1.0) -> void:
@@ -77,10 +75,10 @@ static func flecha(pai: Node, de: Vector3, para: Vector3, vel := 24.0) -> void:
 	ponta.rotation_degrees.x = -90; ponta.position.z = -0.41; raiz.add_child(ponta)
 	var dur := maxf(de.distance_to(para) / vel, 0.12)
 	var arco := minf(de.distance_to(para) * 0.04, 0.8)
-	var t0 := Time.get_ticks_msec()
+	var t0 := Relogio.ms()
 	raiz.global_position = de
 	while true:
-		var t := clampf((Time.get_ticks_msec() - t0) / 1000.0 / dur, 0.0, 1.0)
+		var t := clampf((Relogio.ms() - t0) / 1000.0 / dur, 0.0, 1.0)
 		var pos := de.lerp(para, t) + Vector3(0, arco * 4.0 * t * (1.0 - t), 0)
 		var prox := de.lerp(para, minf(t + 0.02, 1.0)) + Vector3(0, arco * 4.0 * minf(t + 0.02, 1.0) * (1.0 - minf(t + 0.02, 1.0)), 0)
 		raiz.global_position = pos

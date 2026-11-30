@@ -268,10 +268,10 @@ func _escolher_grupo() -> void:
 	tela.montar(str(aventura.d.get("titulo", "")), fichas, n)
 	if foto != "":
 		for _f in 20: await get_tree().process_frame
-		get_viewport().get_texture().get_image().save_png(foto)
+		_foto(foto)
 		for id in ["durgo", "tessa", "anselmo", "caco", "mirela"]: tela.alternar(id)
 		for _f in 5: await get_tree().process_frame
-		get_viewport().get_texture().get_image().save_png(foto.replace(".png", "-2.png"))
+		_foto(foto.replace(".png", "-2.png"))
 		get_tree().quit(); return
 	var ids: Array = await tela.escolhido
 	tela.queue_free()
@@ -1098,7 +1098,7 @@ func _pulo(de: Vector2i, para: Vector2i, quem: Node3D) -> void:
 	var t: float = 2.0 * grade.custo(de, para) / maxf(0.5, quem.vel_atual())
 	quem.tocar_anim("pular", 0.1); quem.player.seek(0.3, true)
 	quem.player.speed_scale = (quem.player.get_animation("pular").length - 0.3) / t
-	quem.anim_especial_ate = Time.get_ticks_msec() + int(t * 1000)
+	quem.anim_especial_ate = Relogio.ms() + int(t * 1000)
 	_registrar("%s pula por cima do fosso." % quem.nome)
 
 func _ao_chegar(_c: Vector2i, metros: float, quem: Node3D) -> void:
@@ -1278,7 +1278,7 @@ func _brotar_goblin(perto := false) -> void:
 		_registrar("Não há lugar livre na sala para brotar um goblin.")
 		return
 	_goblins_brotados += 1
-	var lugar: Vector2i = lugares[randi() % lugares.size()]
+	var lugar: Vector2i = lugares[Dados.indice(lugares.size())]
 	if perto:   # testes: a casa livre mais perto de quem lidera
 		lugares.sort_custom(func(a, b): return float(alc[a][0]) < float(alc[b][0]))
 		lugar = lugares[0]
@@ -1326,7 +1326,7 @@ func _rolar_furtividade() -> bool:
 	var bonus := 1.0 / 6.0 if turno <= bonus_silencio_ate else 0.0   # ouviram os monstros antes: +1 em 6
 	for p in fichas:
 		var chance := minf(Regras.furtividade(p, MOV.furtividade) + bonus, 0.95)
-		var r := randf()
+		var r := Dados.chance()
 		var passou := r < chance
 		ok = ok and passou
 		partes.append("%s %d%%: %s" % [str(p.nome).get_slice(" ", 0), roundi(chance * 100), "passou" if passou else "falhou"])
@@ -1400,7 +1400,7 @@ func _surgir_errantes(forcado: bool, ciente := true) -> void:
 	if not errantes.is_empty(): return
 	if forcado: _registrar("[i](K: monstros errantes por perto)[/i]")
 	var tab: Array = ENCONTROS.nivel_1
-	var e: Dictionary = tab[randi() % tab.size()]
+	var e: Dictionary = tab[Dados.indice(tab.size())]
 	var dm: Dictionary = MONSTROS[e.monstro]
 	var n := maxi(1, Dados.rolar(str(e.quantidade)))
 	var dist := Dados.rolar("2d6") * 3.0
@@ -1446,7 +1446,7 @@ func _errante_rondar(m: Node3D, ocup: Dictionary) -> void:
 	var alc: Dictionary = grade.alcance(m.celula, 15.0, ocup, true)
 	var opcoes: Array = alc.keys().filter(func(c): return float(alc[c][0]) >= 6.0)
 	if opcoes.is_empty(): return
-	m.seguir(grade.refazer(alc, opcoes[randi() % opcoes.size()]))
+	m.seguir(grade.refazer(alc, opcoes[Dados.indice(opcoes.size())]))
 
 func _ao_monstro_chegar(_c: Vector2i, _metros: float, m: Node3D) -> void:
 	_atualizar_monstros_visiveis()
@@ -1785,7 +1785,7 @@ func _linha_de_comando() -> void:
 			camera.distancia = float(v[0]); camera.inclinacao = float(v[1]); camera.guinada = float(v[2])
 		if a.begins_with("--captura="): captura = a.trim_prefix("--captura=")
 		if a.begins_with("--teste="): teste = a.trim_prefix("--teste=")
-		if a.begins_with("--escolhas="): cena.escolhas_auto = Array(a.trim_prefix("--escolhas=").split(","))
+		if a.begins_with("--escolhas="): cena.escolhas_auto = Array(a.trim_prefix("--escolhas=").split(",")); cena.escolhas_teste = true
 	for a in _args():
 		if a.begins_with("--cena=") and teste == "": cena.rodar_cena(a.trim_prefix("--cena="))   # roda a cena já (sem esperar o gatilho)
 	if captura == "" and teste == "": return
@@ -1871,11 +1871,11 @@ func _linha_de_comando() -> void:
 		for par in [[heroi, g], [g, heroi], [heroi, g]]:
 			if not (par[0].vivo() and par[1].vivo()): continue
 			combate._atacar(par[0], par[1])
-			var t0 := Time.get_ticks_msec()
+			var t0 := Relogio.ms()
 			var imgs: Array[Image] = []
 			for ms in [600, 760, 820, 870, 930, 1100]:
-				while Time.get_ticks_msec() - t0 < ms: await get_tree().process_frame
-				imgs.append(get_viewport().get_texture().get_image())
+				while Relogio.ms() - t0 < ms: await get_tree().process_frame
+				imgs.append(_imagem())
 			for im in imgs:
 				im.save_png(captura.replace(".png", "-%02d.png" % k)); k += 1
 			await get_tree().create_timer(1.5).timeout
@@ -1980,11 +1980,11 @@ func _linha_de_comando() -> void:
 			var golpe: String = "golpe_critico" if r == 20 else ("golpe" if caco._alterna else "golpe2")
 			var imp: float = caco.tempo_impacto(golpe)
 			combate._atacar(caco, g)
-			var t0 := Time.get_ticks_msec()
+			var t0 := Relogio.ms()
 			var imgs: Array[Image] = []
 			for ms in [imp * 1000 * 0.4, imp * 1000 * 0.75, imp * 1000, imp * 1000 + 150]:
-				while Time.get_ticks_msec() - t0 < ms: await get_tree().process_frame
-				imgs.append(get_viewport().get_texture().get_image())
+				while Relogio.ms() - t0 < ms: await get_tree().process_frame
+				imgs.append(_imagem())
 			for im in imgs:
 				im.save_png(captura.replace(".png", "-%02d.png" % k)); k += 1
 			await get_tree().create_timer(2.0).timeout
@@ -2009,11 +2009,11 @@ func _linha_de_comando() -> void:
 		for r in [19, 2]:
 			Dados.forcados.append(r)
 			combate._atacar(lianne, g, true)
-			var t0 := Time.get_ticks_msec()
+			var t0 := Relogio.ms()
 			var imgs: Array[Image] = []
 			for ms in [500, 1200, 1700, 1900, 2100, 2500]:
-				while Time.get_ticks_msec() - t0 < ms: await get_tree().process_frame
-				imgs.append(get_viewport().get_texture().get_image())
+				while Relogio.ms() - t0 < ms: await get_tree().process_frame
+				imgs.append(_imagem())
 			for im in imgs:
 				im.save_png(captura.replace(".png", "-%02d.png" % k)); k += 1
 			await get_tree().create_timer(1.5).timeout
@@ -2040,15 +2040,15 @@ func _linha_de_comando() -> void:
 		camera.guinada = rad_to_deg(atan2(dir.z, -dir.x)) + 35.0
 		mestre = true; _atualizar_visao()
 		await get_tree().create_timer(1.2).timeout
-		get_viewport().get_texture().get_image().save_png(captura.replace(".png", "-guarda.png"))
+		_foto(captura.replace(".png", "-guarda.png"))
 		var papel: String = "atirar" if dist else eu.escolher_golpe(false)
 		var t_imp: float = eu.tempo_tiro() if dist else eu.tempo_impacto(papel)
 		Dados.forcados.append(19)
 		combate._atacar(eu, g, dist)
-		var t0 := Time.get_ticks_msec(); var k := 0
+		var t0 := Relogio.ms(); var k := 0
 		for f in [0.3, 0.7, 1.0, 1.15]:
-			while Time.get_ticks_msec() - t0 < int(t_imp * f * 1000.0): await get_tree().process_frame
-			get_viewport().get_texture().get_image().save_png(captura.replace(".png", "-%d.png" % k)); k += 1
+			while Relogio.ms() - t0 < int(t_imp * f * 1000.0): await get_tree().process_frame
+			_foto(captura.replace(".png", "-%d.png" % k)); k += 1
 		await get_tree().create_timer(1.5).timeout
 	elif teste == "besta":
 		for x in _args():
@@ -2151,7 +2151,7 @@ func _linha_de_comando() -> void:
 				camera.alvo = ag.global_position + Vector3(0, 0.8, 0); camera.guinada = [300.0, 300.0, 250.0][k]
 				await get_tree().create_timer(0.9).timeout
 				await get_tree().create_timer(0.1).timeout
-				get_viewport().get_texture().get_image().save_png("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/ouvir-%d.png" % k)
+				_foto("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/ouvir-%d.png" % k)
 			await get_tree().create_timer(3.0).timeout
 			get_tree().quit(); return
 		for k in 8:
@@ -2197,7 +2197,7 @@ func _linha_de_comando() -> void:
 			if not cap: return
 			camera.alvo = heroi.global_position; camera.distancia = 16.0
 			await get_tree().create_timer(1.2).timeout
-			get_viewport().get_texture().get_image().save_png("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/tocha-%s.png" % nome)
+			_foto("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/tocha-%s.png" % nome)
 		print("TOCHA início: acesas=", _acesas().map(func(h): return h.nome), " Tessa resto=", tessa.tocha_resto, " visíveis=", visao.visiveis.size(), " reserva=", _tochas_reserva())
 		await foto.call("1-acesa")
 		_alternar_tocha(tessa)
@@ -2257,7 +2257,7 @@ func _linha_de_comando() -> void:
 			hud_ui.visible = false; tessa.colocar(Vector2i(9, 1)); a.visto = false; procurar.desenhar()
 			camera.alvo = grade.centro(Vector2i(10, 1)); camera.distancia = 7.0; camera.inclinacao = 62.0; camera.guinada = 200.0
 			await get_tree().create_timer(1.0).timeout
-			get_viewport().get_texture().get_image().save_png("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/fosso-fechado.png")
+			_foto("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/fosso-fechado.png")
 			tessa.colocar(Vector2i(10, 1)); a.visto = true
 		await procurar.cair(tessa, Vector2i(10, 1), a)
 		print("FOSSO Tessa y=", snappedf(tessa.position.y, 0.01), " no fosso=", procurar.esta_no_fosso(tessa), " PV=", tessa.pv, " diálogo=", hud_ui.dialogo_aberto(), " lidera=", heroi.nome)
@@ -2265,27 +2265,27 @@ func _linha_de_comando() -> void:
 			hud_ui.fechar_dialogo(); hud_ui.visible = false
 			camera.alvo = grade.centro(Vector2i(10, 1)); camera.distancia = 7.0; camera.inclinacao = 62.0; camera.guinada = 200.0
 			await get_tree().create_timer(1.0).timeout
-			get_viewport().get_texture().get_image().save_png("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/fosso.png")
+			_foto("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/fosso.png")
 		hud_ui.fechar_dialogo()
 		var t0 := turno; var m0 := metros_no_turno
-		var t_ini := Time.get_ticks_msec()
+		var t_ini := Relogio.ms()
 		var marcos := {}
 		procurar._escolha_fosso(tessa, "ajudar")
 		while procurar.ocupado or not marcos.has("ini"):
 			if not marcos.has("ini") and procurar.ocupado: marcos["ini"] = true
-			if caco.player and not caco.player.is_playing() and not marcos.has("agachado"): marcos["agachado"] = Time.get_ticks_msec() - t_ini
-			if tessa.position.y > -2.35 and not marcos.has("sobe"): marcos["sobe"] = Time.get_ticks_msec() - t_ini
+			if caco.player and not caco.player.is_playing() and not marcos.has("agachado"): marcos["agachado"] = Relogio.ms() - t_ini
+			if tessa.position.y > -2.35 and not marcos.has("sobe"): marcos["sobe"] = Relogio.ms() - t_ini
 			if tessa.position.y > -1.0 and not marcos.has("meio"):
-				marcos["meio"] = Time.get_ticks_msec() - t_ini
+				marcos["meio"] = Relogio.ms() - t_ini
 				print("FOSSO subida: desloc=", procurar._desloc_anim(tessa, "sair-do-buraco").snappedf(0.01)) if false else null
 			for fr in [0.25, 0.5, 0.75, 0.97]:
 				var k := "foto%d" % int(fr * 100)
-				if not marcos.has(k) and marcos.has("sobe") and Time.get_ticks_msec() - t_ini > int(marcos["sobe"]) + int(4000 * fr):
+				if not marcos.has(k) and marcos.has("sobe") and Relogio.ms() - t_ini > int(marcos["sobe"]) + int(4000 * fr):
 					marcos[k] = tessa.global_position.snappedf(0.01)
 					if _args().has("--captura-fosso"):
 						hud_ui.visible = false
-						get_viewport().get_texture().get_image().save_png("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/subida-%d.png" % int(fr * 100))
-			if not procurar.esta_no_fosso(tessa) and not marcos.has("fora"): marcos["fora"] = Time.get_ticks_msec() - t_ini; marcos["caco_parado_ao_sair"] = not caco.player.is_playing()
+						_foto("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/subida-%d.png" % int(fr * 100))
+			if not procurar.esta_no_fosso(tessa) and not marcos.has("fora"): marcos["fora"] = Relogio.ms() - t_ini; marcos["caco_parado_ao_sair"] = not caco.player.is_playing()
 			await get_tree().process_frame
 		print("FOSSO tempos (ms): ", marcos)
 		print("FOSSO ajudou: Tessa em ", tessa.celula, " y=", snappedf(tessa.position.y, 0.01), " no fosso=", procurar.esta_no_fosso(tessa), " tempo gasto=", snappedf((turno - t0) + (metros_no_turno - m0) / _taxa_turno(), 0.01), " turno")
@@ -2296,7 +2296,7 @@ func _linha_de_comando() -> void:
 		await get_tree().create_timer(0.75).timeout
 		print("FOSSO pulo: anim=", caco.player.current_animation, " pos=", caco.position.snappedf(0.01))
 		if _args().has("--captura-fosso"):
-			get_viewport().get_texture().get_image().save_png("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/fosso-pulo.png")
+			_foto("/tmp/claude-1001/-home-leonardo-spaula-pipefy-workspace/76d42e8d-2cb2-420e-94b4-ccd968ffce30/scratchpad/fosso-pulo.png")
 		while caco.andando(): await get_tree().process_frame
 		print("FOSSO pulo: chegou em ", caco.celula)
 		print("FOSSO clicar em cima do fosso: caminho=", _caminho_lider(caco.celula, Vector2i(10, 1)))
@@ -2385,13 +2385,13 @@ func _linha_de_comando() -> void:
 		cam.global_position = cam.global_position.lerp(heroi.global_position + Vector3(0, 1.2, 0), 0.35)
 		cam.look_at(heroi.global_position + Vector3(0, 0.9, 0)); cam.current = true
 		await get_tree().create_timer(1.5).timeout
-		get_viewport().get_texture().get_image().save_png(fotos + "-00.png")
+		_foto(fotos + "-00.png")
 		for golpe in 2:
 			Dados.forcados.append(19)
 			combate._atacar(heroi, g, false)
 			for k in 10:
 				await get_tree().create_timer(0.1).timeout
-				get_viewport().get_texture().get_image().save_png("%s-%d%d.png" % [fotos, golpe + 1, k])
+				_foto("%s-%d%d.png" % [fotos, golpe + 1, k])
 			await get_tree().create_timer(1.5).timeout
 	elif teste == "arsenal":
 		# A Tessa passa por todas as armas (tecla T) e ataca um goblin com cada uma; quadro no impacto.
@@ -2408,14 +2408,14 @@ func _linha_de_comando() -> void:
 			var lado: Vector3 = (g.global_position - heroi.global_position); lado.y = 0; lado = lado.normalized()
 			cam.global_position = heroi.global_position + lado.cross(Vector3.UP) * 3.2 + lado * 0.6 + Vector3(0, 1.6, 0)
 			cam.look_at(heroi.global_position + lado * 0.6 + Vector3(0, 0.9, 0)); cam.current = true
-			get_viewport().get_texture().get_image().save_png(captura.replace(".png", "-%02d-a.png" % k))
+			_foto(captura.replace(".png", "-%02d-a.png" % k))
 			var papel: String = "atirar" if dist else heroi.escolher_golpe(false)
 			var t_imp: float = heroi.tempo_tiro() if dist else heroi.tempo_impacto(papel)
 			Dados.forcados.append(19)
 			combate._atacar(heroi, g, dist)
-			var t0 := Time.get_ticks_msec()
-			while Time.get_ticks_msec() - t0 < int(t_imp * 1000.0) - 40: await get_tree().process_frame
-			get_viewport().get_texture().get_image().save_png(captura.replace(".png", "-%02d-b.png" % k))
+			var t0 := Relogio.ms()
+			while Relogio.ms() - t0 < int(t_imp * 1000.0) - 40: await get_tree().process_frame
+			_foto(captura.replace(".png", "-%02d-b.png" % k))
 			await get_tree().create_timer(1.6).timeout
 	elif teste == "defesa":
 		# Erros forçados, vistos por trás de quem ataca: o defensor deve aparecer de frente. --arma=<item> troca a arma da Tessa.
@@ -2433,11 +2433,11 @@ func _linha_de_comando() -> void:
 			cam.look_at(al.global_position + Vector3(0, 0.9, 0)); cam.current = true
 			Dados.forcados.append(2)
 			combate._atacar(at, al)
-			var t0 := Time.get_ticks_msec()
+			var t0 := Relogio.ms()
 			var imgs: Array[Image] = []
 			for ms in [450, 700, 860, 1000, 1300]:
-				while Time.get_ticks_msec() - t0 < ms: await get_tree().process_frame
-				imgs.append(get_viewport().get_texture().get_image())
+				while Relogio.ms() - t0 < ms: await get_tree().process_frame
+				imgs.append(_imagem())
 			for im in imgs:
 				im.save_png(captura.replace(".png", "-%02d.png" % k)); k += 1
 			await get_tree().create_timer(1.8).timeout
@@ -2491,7 +2491,7 @@ func _linha_de_comando() -> void:
 				var c := Color(1.0, 0.82, 0.3)
 				d.rolar(int(_args_valor("--valor", str(mostra[tipos[i]]))) if _args_valor("--valor", "") != "" else mostra[tipos[i]], cam, 1.0, c)
 		await get_tree().create_timer(0.45).timeout
-		if captura != "": get_viewport().get_texture().get_image().save_png(captura.replace(".png", "-rolando.png"))
+		if captura != "": _foto(captura.replace(".png", "-rolando.png"))
 		await get_tree().create_timer(1.2).timeout
 	elif teste == "vitoria":
 		# Comemoração no fim da luta: cada um com uma vitória sorteada (imprime quem fez qual).
@@ -2501,7 +2501,7 @@ func _linha_de_comando() -> void:
 			_comemorar(vivos())
 			print("VITORIA luta %d: " % (luta + 1), vivos().map(func(h): return "%s=%s" % [h.nome, h.anim.vitoria]))
 			await get_tree().create_timer(1.6).timeout
-			if captura != "": get_viewport().get_texture().get_image().save_png(captura.replace(".png", "-%d.png" % luta))
+			if captura != "": _foto(captura.replace(".png", "-%d.png" % luta))
 	elif teste == "amarrado":
 		# Prisioneiro de mãos amarradas: em pé, andando, sentado com o ícone de conversa e solto (--fotos=prefixo).
 		var fotos := "/tmp/amarrado"
@@ -2513,23 +2513,23 @@ func _linha_de_comando() -> void:
 		pr.olhar_para(pr.position + Vector3(1, 0, 1))
 		camera.alvo = pr.position + Vector3(0, 0.9, 0); camera.distancia = 4.0; camera.inclinacao = 22.0; camera.guinada = 45.0
 		await get_tree().create_timer(1.5).timeout
-		get_viewport().get_texture().get_image().save_png(fotos + "-1.png")
+		_foto(fotos + "-1.png")
 		cena.passo({"faz": "andar", "quem": "p", "area": "4", "pos": "E4"})
 		await get_tree().create_timer(0.9).timeout
 		camera.alvo = pr.position + Vector3(0, 0.9, 0)
-		get_viewport().get_texture().get_image().save_png(fotos + "-2.png")
+		_foto(fotos + "-2.png")
 		await get_tree().create_timer(2.0).timeout
 		pr.olhar_para(pr.position + Vector3(1, 0, 1))
 		await cena.passo({"faz": "pose", "quem": "p", "pose": "sentado"})
 		cena.interacao(pr, "x")
 		camera.alvo = pr.position + Vector3(0, 0.6, 0)
 		await get_tree().create_timer(1.0).timeout
-		get_viewport().get_texture().get_image().save_png(fotos + "-3.png")
+		_foto(fotos + "-3.png")
 		await cena.passo({"faz": "pose", "quem": "p", "pose": "em_pe"})
 		await cena.passo({"faz": "pose", "quem": "p", "pose": "solto"})
 		camera.alvo = pr.position + Vector3(0, 0.9, 0)
 		await get_tree().create_timer(1.0).timeout
-		get_viewport().get_texture().get_image().save_png(fotos + "-4.png")
+		_foto(fotos + "-4.png")
 	elif teste == "guarda_besta":
 		# Guarda da cena do carcereiro: entra em guarda com a besta (pose de combate do estilo "besta").
 		await cena.passo({"faz": "surgir", "quem": "g1", "pdm": "guarda", "area": "4", "pos": "C4"})
@@ -2552,7 +2552,7 @@ func _linha_de_comando() -> void:
 				await get_tree().create_timer(0.5).timeout
 				parada = 0.0 if cena.ativa else parada + 0.5
 				n += 1
-				if fotos != "" and n % 3 == 0: get_viewport().get_texture().get_image().save_png("%s-%03d.png" % [fotos, n / 3])
+				if fotos != "" and n % 3 == 0: _foto("%s-%03d.png" % [fotos, n / 3])
 			var alvo: Node3D = null
 			for id in pdms:
 				if is_instance_valid(pdms[id]) and pdms[id].has_meta("interacao"): alvo = pdms[id]
@@ -2578,11 +2578,11 @@ func _linha_de_comando() -> void:
 		if _args().has("--medir-grupo"): cena.medir_grupo()
 		var rodar := func(): await cena.rodar_cena("carcereiro"); feito[0] = true
 		rodar.call()
-		var t0 := Time.get_ticks_msec(); var n := 0
-		while not feito[0] and Time.get_ticks_msec() - t0 < 180000:
+		var t0 := Relogio.ms(); var n := 0
+		while not feito[0] and Relogio.ms() - t0 < 180000:
 			await get_tree().create_timer(ritmo).timeout
 			if fotos != "":
-				n += 1; get_viewport().get_texture().get_image().save_png("%s-%02d.png" % [fotos, n])
+				n += 1; _foto("%s-%02d.png" % [fotos, n])
 		var pt: Dictionary = portas.por_id["P17"]
 		print("CARCEREIRO fim=", feito[0], " P17 ", portas.de(pt).estado, " aberta=", grade.porta_aberta.has("P17"), " barrada=", grade.porta_barrada.has("P17"))
 		for id in pdms: print("CARCEREIRO pdm ", id, " ", pdms[id].nome, " em ", pdms[id].celula, " área ", grade.area_de(pdms[id].celula), " visível=", pdms[id].visible)
@@ -2598,5 +2598,18 @@ func _linha_de_comando() -> void:
 		print("HUD ", hud_ui.size, " vis=", hud_ui.visible, " filhos=", hud_ui.get_child_count(), " layer_vis=", $HUD.visible)
 		for c in hud_ui.get_children(): print("  ", c.get_class(), " ", c.position, " ", c.size, " vis=", c.visible, " mod=", c.modulate)
 	if captura != "":
-		get_viewport().get_texture().get_image().save_png(captura)
+		_foto(captura)
 	if not OS.has_feature("web"): get_tree().quit()
+
+## Capturas de tela que funcionam também sem janela (testes rápidos com --headless): sem tela, não salva
+## nada e devolve uma imagem vazia, para o teste seguir só com as regras.
+func _sem_tela() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+func _imagem() -> Image:
+	if _sem_tela(): return Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	return get_viewport().get_texture().get_image()
+
+func _foto(caminho: String) -> void:
+	if _sem_tela(): return
+	_imagem().save_png(caminho)

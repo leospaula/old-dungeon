@@ -1,0 +1,18 @@
+# Testes de regra (tools/testar.sh). Rodam sem janela, com semente fixa e no tempo de jogo certo, só que
+# o mais rápido que o computador consegue (--fixed-fps 60).
+#
+# Uma linha por teste:   nome | argumentos do jogo | esperado ;; esperado ;; ...
+# "esperado" é uma expressão regular (grep -E) que tem que aparecer na saída. Prefixo "!" = não pode aparecer.
+# O teste falha também se o jogo der erro de script, travar (passar do tempo limite) ou imprimir
+# "TESTE FALHOU". Para um teste novo: um modo --teste=X em explorar.gd que imprime o que importa
+# (linhas começando com o nome em maiúsculas) e uma linha aqui com o que tem que sair.
+
+portas        | --teste=portas | PORTA P01 opções=.*→ abrir ;; PORTA P03 aberta=true ;; PORTA P02 estado=secreta barrada=true monstro passa=false
+procurar      | --teste=procurar | PROCURAR P02 secreta=true clicável=false monstro passa=false ;; PROCURAR achou P02=true fosso visto=true .* P02 clicável=true ;; PROCURAR caminho desvia do fosso=true ;; PROCURAR pisou no fosso escondido: disparou=true
+fosso         | --teste=fosso | FOSSO Tessa y=-2\.4 no fosso=true ;; FOSSO ajudou: Tessa .* no fosso=false ;; FOSSO clicar em cima do fosso: caminho=\[\] ;; FOSSO .* contorna=true ;; FOSSO combate: Tessa saiu=(true|false) ;; FOSSO corpo da Lianne
+fosso_combate | --teste=fosso_combate | FOSSO_COMBATE vez da Tessa nº1 ;; FOSSO_COMBATE fim: Tessa no fosso=false
+vao           | --teste=vao | VAO diagonal .* adjacentes=true · andar cortando a quina=false ;; VAO Caco atravessa a Tessa: chega em \(13,5\)=true · pode parar na casa dela=false
+ouvir         | --teste=ouvir | OUVIR errantes= ;; OUVIR opções depois=
+cela          | --aventura=aventura-1 --teste=cela | CELA Tessa \(28, 23\) área 1 ;; CELA estado P17: trancada ;; CELA props: .*mesa-carcereiro
+carcereiro    | --aventura=aventura-1 --teste=carcereiro --escolhas=recusar,forcar,correr,deitar | CARCEREIRO fim=true P17 trancada ;; CARCEREIRO pdm prisioneiro Prisioneiro .* área 1 ;; TEMPO cena carcereiro
+aventura1     | --aventura=aventura-1 --teste=eventos --escolhas=deitar,desamarrar,aceitar,dado:Caco,dado:Tessa,dado:Durgo,dado:Lianne,jogar,parar,parar --clicar=1 | TEMPO cena carcereiro ;; TEMPO cena prisioneiro-dados ;; EVENTOS clique em Prisioneiro ;; EVENTOS estado: .*jogo_prisioneiro_dados

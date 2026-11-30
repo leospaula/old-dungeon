@@ -277,7 +277,7 @@ func _process(dt: float) -> void:
 	var passo := vel_atual() * dt
 	if player:
 		var pd := _papel_desloc()
-		if Time.get_ticks_msec() >= anim_especial_ate:   # pulo etc.: não troca pela de andar enquanto toca
+		if Relogio.ms() >= anim_especial_ate:   # pulo etc.: não troca pela de andar enquanto toca
 			if player.current_animation != anim.get(pd, ""): tocar(pd)   # trocou de modo no meio do caminho
 			player.speed_scale = _ritmo(pd)
 	if player == null and modelo:
