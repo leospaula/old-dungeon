@@ -1609,6 +1609,217 @@
      "dificuldade": 12
     }
    }
+  ],
+  "plano": [
+   {
+    "faz": "mensagem",
+    "texto": "Passos apressados no corredor. O hobgoblin volta, furioso com o barulho."
+   },
+   {
+    "faz": "som",
+    "som": "passo_bota",
+    "volume": -2
+   },
+   {
+    "faz": "camera",
+    "area": "2",
+    "pos": "C2",
+    "dx": -0.75,
+    "dz": 1.2,
+    "distancia": 10.0,
+    "inclinacao": 68.0,
+    "guinada": -200.0
+   },
+   {
+    "faz": "andar",
+    "quem": "carcereiro",
+    "area": "2",
+    "pos": "C2",
+    "correr": true
+   },
+   {
+    "faz": "olhar",
+    "quem": "carcereiro",
+    "para": "grupo"
+   },
+   {
+    "faz": "som",
+    "som": "chicote",
+    "quem": "carcereiro"
+   },
+   {
+    "faz": "som",
+    "som": "grade_bater",
+    "quem": "carcereiro",
+    "volume": -6,
+    "espera": 0.4
+   },
+   {
+    "faz": "fala",
+    "quem": "carcereiro",
+    "texto": "Que gritaria é essa? Mais um pio e eu desço o chicote em todo mundo!"
+   },
+   {
+    "faz": "pose",
+    "quem": "prisioneiro",
+    "pose": "em_pe"
+   },
+   {
+    "faz": "olhar",
+    "quem": "prisioneiro",
+    "para": "carcereiro"
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "Desce, ué. A gente vai morrer nas minas de qualquer jeito."
+   },
+   {
+    "faz": "fala",
+    "quem": "carcereiro",
+    "texto": "Engraçadinho. Vou buscar as algemas. Quando eu voltar, todo mundo vai aprender a ficar quieto."
+   },
+   {
+    "faz": "andar",
+    "quem": "carcereiro",
+    "area": "4",
+    "pos": "B4",
+    "junto": true
+   },
+   {
+    "faz": "mensagem",
+    "texto": "Os passos pesados se afastam pelo corredor."
+   },
+   {
+    "faz": "pausa",
+    "s": 1.5
+   },
+   {
+    "faz": "olhar",
+    "quem": "prisioneiro",
+    "para": "grupo"
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "Bonito. Agora ele volta com ferros pra todo mundo. Obra de vocês."
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "Então pensem rápido: qual é o plano?"
+   },
+   {
+    "faz": "escolha",
+    "quem": "prisioneiro",
+    "titulo": "O plano",
+    "texto": "O prisioneiro cruza os braços e espera. O hobgoblin vai voltar com as algemas e vai ter que abrir a grade. O que vocês combinam?",
+    "opcoes": [
+     {
+      "id": "algemar",
+      "texto": "Deixar ele algemar um de nós; os outros atacam",
+      "fim": true,
+      "faz": [
+       {
+        "faz": "escolher_pj",
+        "quem": "prisioneiro",
+        "titulo": "Quem vai ser algemado?",
+        "texto": "Alguém precisa estender os pulsos para o hobgoblin. Quem se oferece?",
+        "chave": "plano_isca"
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "{estado:plano_isca} estende os pulsos, bem mansinho. Quando ele estiver ocupado com as algemas, o resto pula em cima."
+       },
+       {
+        "faz": "estado",
+        "chave": "plano",
+        "valor": "algemar"
+       }
+      ]
+     },
+     {
+      "id": "doente",
+      "texto": "Fingir que alguém passou mal",
+      "fim": true,
+      "faz": [
+       {
+        "faz": "escolher_pj",
+        "quem": "prisioneiro",
+        "titulo": "Quem finge que passou mal?",
+        "texto": "Alguém precisa cair no chão e gemer de verdade. Quem?",
+        "chave": "plano_isca"
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Velho, mas funciona com hobgoblin. {estado:plano_isca} cai gemendo; quando ele entrar pra olhar, a gente cai em cima."
+       },
+       {
+        "faz": "estado",
+        "chave": "plano",
+        "valor": "doente"
+       }
+      ]
+     },
+     {
+      "id": "emboscada",
+      "texto": "Esperar colados na grade e pular quando ele abrir",
+      "fim": true,
+      "faz": [
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Arriscado. Se ele vier com companhia, a gente se ferra. Mas é melhor que nada."
+       },
+       {
+        "faz": "estado",
+        "chave": "plano",
+        "valor": "emboscada"
+       }
+      ]
+     },
+     {
+      "id": "sem_ideia",
+      "texto": "Não temos ideia",
+      "fim": true,
+      "faz": [
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Então escutem quem entende do assunto."
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Deixem ele algemar um de vocês. Enquanto ele mexe nos ferros, os outros pulam em cima."
+       },
+       {
+        "faz": "escolher_pj",
+        "quem": "prisioneiro",
+        "titulo": "Quem vai ser algemado?",
+        "texto": "Alguém precisa estender os pulsos para o hobgoblin. Quem se oferece?",
+        "chave": "plano_isca"
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "{estado:plano_isca} estende os pulsos, bem mansinho. Quando ele estiver ocupado com as algemas, o resto pula em cima."
+       },
+       {
+        "faz": "estado",
+        "chave": "plano",
+        "valor": "algemar"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "faz": "mensagem",
+    "texto": "Combinado o plano, vocês esperam no escuro da cela. Lá fora, passos de novo, e desta vez não são só os dele."
+   }
   ]
  },
  "eventos": [
@@ -1652,6 +1863,18 @@
    "faz": [
     {
      "cena": "paes"
+    }
+   ]
+  },
+  {
+   "id": "plano",
+   "quando": {
+    "evento": "paes"
+   },
+   "atraso": 1.5,
+   "faz": [
+    {
+     "cena": "plano"
     }
    ]
   }
@@ -1766,6 +1989,45 @@
     }
    ],
    "evento": "paes",
+   "atraso": 1.0
+  },
+  {
+   "id": "6",
+   "nome": "O plano de fuga",
+   "eventos_feitos": [
+    "carcereiro-chega",
+    "prisioneiro-dados",
+    "prisioneiro-chefe",
+    "paes"
+   ],
+   "preparar": [
+    {
+     "faz": "surgir",
+     "quem": "prisioneiro",
+     "pdm": "prisioneiro",
+     "area": "1",
+     "pos": "B2"
+    },
+    {
+     "faz": "olhar",
+     "quem": "prisioneiro",
+     "para": "grupo"
+    },
+    {
+     "faz": "surgir",
+     "quem": "carcereiro",
+     "pdm": "carcereiro",
+     "area": "4",
+     "pos": "B4"
+    },
+    {
+     "faz": "prop",
+     "tipo": "cesta-paes",
+     "area": "1",
+     "pos": "B2"
+    }
+   ],
+   "evento": "plano",
    "atraso": 1.0
   }
  ]

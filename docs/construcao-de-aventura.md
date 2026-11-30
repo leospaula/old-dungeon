@@ -290,6 +290,18 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
 - Falta: som da cesta caindo e do berro do prisioneiro (hoje mudos); animação de agachar sobre a comida
   (hoje `ajoelhar` parado no meio).
 
+### Seção 6 — o plano de fuga (30/11)
+- **"Ele topa qualquer coisa plausível"** → escolha com planos fechados (o jogo não lê texto livre):
+  algemar um e atacar (o plano do PdM), fingir doença, emboscada na grade, e "não temos ideia" (o PdM
+  propõe o dele, como manda o livro). Ideia para o gerador: a sugestão do PdM vira **duas** opções, a
+  própria e a de "sem ideia", que chega nela.
+- **Quem faz a isca** → passo `escolher_pj` (botão com cada nome; vira o `agente` dos passos seguintes e
+  fica em `estado.plano_isca`). Respostas de teste: `pj:Nome`.
+- **A escolha vale depois:** o plano fica em `estado.plano`; o efeito é da Seção 7 (a luta). O livro não diz
+  o que cada plano muda: decidir junto com a luta.
+- Encadeamento: evento `plano` com `quando: {evento: "paes"}`.
+- Testes: `secao6` (algemar, Durgo), `secao6_ideia`, `secao6_doente`.
+
 ### Som das cenas (27/11)
 - Cada momento da aventura ganha som de três jeitos, nesta ordem de preferência:
   1. **automático pelo evento do jogo** (porta, grade, passo, golpe, dado, tocha): nada a escrever na cena;

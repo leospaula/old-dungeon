@@ -47,6 +47,8 @@ extends RefCounted
 ##   cada_um  {cena}                        roda a cena uma vez para cada um do grupo, na ordem de marcha;
 ##            "agente" e {agente} = quem está na vez
 ##   interromper {}                         encerra o cada_um (ninguém mais tem vez)
+##   escolher_pj {quem, titulo, texto, chave}   o grupo escolhe um dos seus (botão com cada nome); vira
+##            "agente" dos passos seguintes e o nome fica em aventura.estado[chave] ({estado:chave})
 ##   estado   {chave, valor | soma}         contador da aventura (aventura.estado); nos textos, {estado:chave}
 ##   se       {estado: chave, min|max|igual: n}, {atributo: "con", min: n, quem} (só compara) ou
 ##            {teste: {atributo, contra | dificuldade}} (rola), entao, senao
@@ -260,6 +262,21 @@ func passo(p: Dictionary) -> void:
 			_vez = null; _parar_vez = false
 		"interromper":
 			_parar_vez = true
+		"escolher_pj":
+			var q := quem(p)
+			var ops: Array = ex.vivos().map(func(h): return {"id": h.nome, "texto": h.nome, "dica": ""})
+			var id: String
+			if not escolhas_auto.is_empty() and str(escolhas_auto[0]).begins_with("pj:"):
+				id = str(escolhas_auto.pop_front()).trim_prefix("pj:")
+				ex._registrar("[color=#b9a3e3](teste) escolha: %s[/color]" % id)
+			else:
+				_sem_resposta(str(p.get("titulo", "escolher alguém")))
+				ex.hud_ui.dialogo(_trocar(str(p.get("titulo", ""))), _trocar(str(p.get("texto", ""))), ops,
+					func(x): _escolheu.emit(x), str(q.get_meta("retrato", "")) if q else "")
+				id = await _escolheu
+			for h in ex.vivos():
+				if h.nome == id: _alvo_pj = h
+			if p.has("chave"): ex.aventura.estado[str(p.chave)] = id
 		"estado":
 			var est: Dictionary = ex.aventura.estado
 			if p.has("valor"): est[str(p.chave)] = int(p.valor) if (p.valor is float or p.valor is int) else p.valor   # JSON traz número como float
