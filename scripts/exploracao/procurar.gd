@@ -69,12 +69,15 @@ func _disfarcar(pt: Dictionary) -> void:
 	if no: no.visible = false
 	_arco_visivel(pt.id, false)
 	var comp: float = float(pt.largura) * 1.5
+	# Porta desenhada deslocada do canto (meta "desloca" do gerador): a parede falsa cobre também o pedaço a mais.
+	var d: float = float(no.get_meta("desloca", 0.0)) if no else 0.0
+	var ini := minf(d, 0.0); comp += absf(d)
 	var caixa := BoxMesh.new()
 	var mi := MeshInstance3D.new(); mi.mesh = caixa; mi.material_override = ex.luz.pedra_mat
 	if pt.orient == "v":
-		caixa.size = Vector3(ESP, ALT_VAO, comp); mi.position = Vector3(pt.x * 1.5, ALT_VAO / 2, pt.y * 1.5 + comp / 2)
+		caixa.size = Vector3(ESP, ALT_VAO, comp); mi.position = Vector3(pt.x * 1.5, ALT_VAO / 2, pt.y * 1.5 + ini + comp / 2)
 	else:
-		caixa.size = Vector3(comp, ALT_VAO, ESP); mi.position = Vector3(pt.x * 1.5 + comp / 2, ALT_VAO / 2, pt.y * 1.5)
+		caixa.size = Vector3(comp, ALT_VAO, ESP); mi.position = Vector3(pt.x * 1.5 + ini + comp / 2, ALT_VAO / 2, pt.y * 1.5)
 	ex.get_node("Masmorra").add_child(mi)
 	_tampas[pt.id] = mi
 

@@ -58,6 +58,7 @@ func _run() -> void:
 			portas_borda[chave] = pt
 	for g in L.get("grades_fixas", []):
 		grades_fixas[_par(str(g.entre[0]), str(g.entre[1]))] = true
+	_calcular_deslocamentos()
 
 	var raiz := Node3D.new(); raiz.name = "MasmorraBase"
 	var chao := {}; var rocha := {}; var paredes := {}; var madeira := _St.new()
@@ -218,6 +219,9 @@ func _borda(eixo: String, x: int, y: int, a: String, b: String, paredes: Diction
 		p0 = Vector3(x * CEL - ESP / 2, 0, y * CEL - ESP / 2); p1 = Vector3(x * CEL + ESP / 2, ALT, (y + 1) * CEL + ESP / 2)
 	else:
 		p0 = Vector3(x * CEL - ESP / 2, 0, y * CEL - ESP / 2); p1 = Vector3((x + 1) * CEL + ESP / 2, ALT, y * CEL + ESP / 2)
+	var corte: Array = cortes.get("%s:%d:%d" % [eixo, x, y], [0.0, 0.0])
+	var ao_longo := Vector3(0, 0, 1) if eixo == "v" else Vector3(1, 0, 0)
+	p0 += ao_longo * float(corte[0]); p1 -= ao_longo * float(corte[1])
 	_bloco(paredes, x, y).caixa(p0, p1, COR_PAREDE.lightened(rnd.randf_range(-0.04, 0.06)))
 
 ## Trecho de barras redondas (o jogo monta os cilindros com o ferro do portão): marcador em "Barras" com
@@ -260,9 +264,17 @@ func _porta(pt: Dictionary, portas: Node3D, paredes: Dictionary, ferro: _St) -> 
 		return
 	var folhas := 2 if pt.tipo == "dupla" else 1
 	var comp := n * CEL
-	var base := Vector3(pt.x * CEL, 0, pt.y * CEL)
 	var eixo := Vector3(0, 0, 1) if pt.orient == "v" else Vector3(1, 0, 0)
 	var lado := Vector3(1, 0, 0) if pt.orient == "v" else Vector3(0, 0, 1)
+	var d: float = desloca.get(str(pt.id), 0.0)
+	var base := Vector3(pt.x * CEL, 0, pt.y * CEL) + eixo * d
+	no.set_meta("desloca", d)
+	if d != 0.0:   # parede tapando o pedaço do vão que ficou para trás
+		var u0 := -0.01 if d > 0.0 else comp - ESP * 0.5 + d
+		var u1 := ESP * 0.5 + d if d > 0.0 else comp + 0.01
+		var b0 := Vector3(pt.x * CEL, 0, pt.y * CEL)
+		var q0 := b0 + eixo * u0 - lado * ESP * 0.5; var q1 := b0 + eixo * u1 + lado * ESP * 0.5 + Vector3(0, ALT, 0)
+		_bloco(paredes, int(pt.x), int(pt.y)).caixa(Vector3(minf(q0.x, q1.x), 0, minf(q0.z, q1.z)), Vector3(maxf(q0.x, q1.x), ALT, maxf(q0.z, q1.z)), COR_PAREDE)
 	for f in folhas:
 		var i0 := comp * f / folhas + 0.06; var i1 := comp * (f + 1) / folhas - 0.06
 		var dobradica := i0 if f == 0 else i1
@@ -287,7 +299,8 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 	var v := str(pt.orient) == "v"
 	var u_dir := Vector3(0, 0, 1) if v else Vector3(1, 0, 0)
 	var nrm := Vector3(1, 0, 0) if v else Vector3(0, 0, 1)
-	var base := Vector3(pt.x * CEL, 0, pt.y * CEL)
+	var d: float = desloca.get(str(pt.id), 0.0)
+	var base := Vector3(pt.x * CEL, 0, pt.y * CEL) + u_dir * d
 	var meia := comp / 2.0
 	var vao := meia - ESP * 0.5   # meia largura do vão visível (as paredes vizinhas entram ESP/2 nele)
 	var mola: float; var cy: float; var r: float
@@ -301,8 +314,13 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 	var grosso := estilo == "PS2"
 	# Ponta encostada numa parede ou rocha perpendicular (porta no canto que não dá para mover): as pedras
 	# desse lado ficam dentro da espessura da parede, sem atravessar para o outro lado.
-	var preso := {-1.0: _encostada(pt, 0), 1.0: _encostada(pt, n)}
-	var lim := vao + ESP - 0.03
+	# Ponta encostada: com o desenho deslocado, as pedras vão até a folga; sem deslocar, ficam dentro da parede.
+	var preso := {}; var lims := {}
+	for lado in [-1.0, 1.0]:
+		var e := _encostada(pt, 0 if lado < 0 else n)
+		preso[lado] = e > 0
+		var espaco := maxf(-lado * d, 0.0) + (ESP * 0.5 if e == 1 else 0.0)
+		lims[lado] = vao + (espaco - FOLGA_CANTO if absf(d) > 0.001 else ESP - 0.03)
 	var st := _St.new()
 	var P := func(u: float, h: float) -> Vector3: return base + u_dir * (meia + u) + Vector3(0, h, 0)
 	var cor_pedra := func() -> Color:
@@ -323,8 +341,8 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 		var j := 0.05 if grosso else 0.02
 		var ro0 := r + t + rr.randf_range(-j, j); var ro1 := r + t + rr.randf_range(-j, j)
 		var dirb0 := Vector2(cos(b0), sin(b0)); var dirb1 := Vector2(cos(b1), sin(b1))
-		if absf(dirb0.x) > 0.01 and preso[signf(dirb0.x)]: ro0 = minf(ro0, lim / absf(dirb0.x))
-		if absf(dirb1.x) > 0.01 and preso[signf(dirb1.x)]: ro1 = minf(ro1, lim / absf(dirb1.x))
+		if absf(dirb0.x) > 0.01 and preso[signf(dirb0.x)]: ro0 = maxf(minf(ro0, lims[signf(dirb0.x)] / absf(dirb0.x)), r + 0.08)
+		if absf(dirb1.x) > 0.01 and preso[signf(dirb1.x)]: ro1 = maxf(minf(ro1, lims[signf(dirb1.x)] / absf(dirb1.x)), r + 0.08)
 		var f := [P.call(dirb0.x * r, cy + dirb0.y * r), P.call(dirb1.x * r, cy + dirb1.y * r),
 			P.call(dirb1.x * ro1, cy + dirb1.y * ro1), P.call(dirb0.x * ro0, cy + dirb0.y * ro0)]
 		var sai := (0.07 if grosso else 0.045) + rr.randf_range(0.0, 0.025) + (0.02 if chave else 0.0)
@@ -337,7 +355,7 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 			var alt := minf(rr.randf_range(0.36, 0.5) if grosso else rr.randf_range(0.32, 0.42), mola_lado - h)
 			var larg := (0.46 if k % 2 == 0 else 0.26) if grosso else (0.34 if k % 2 == 0 else 0.24)
 			larg += rr.randf_range(-0.03, 0.03)
-			if preso[lado]: larg = minf(larg, lim - vao)
+			if preso[lado]: larg = minf(larg, lims[lado] - vao)
 			var u_in: float = lado * (vao - (0.01 if preso[lado] else 0.0)); var u_out: float = lado * (vao + larg)
 			var f := [P.call(u_in, h + 0.012), P.call(u_out, h + 0.012), P.call(u_out, h + alt - 0.012), P.call(u_in, h + alt - 0.012)]
 			var sai := (0.06 if grosso else 0.04) + rr.randf_range(0.0, 0.02)
@@ -358,8 +376,8 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 		_bloco(paredes, int(pt.x), int(pt.y)).caixa(Vector3(minf(q0.x, q1.x), q0.y, minf(q0.z, q1.z)), Vector3(maxf(q0.x, q1.x), q1.y, maxf(q0.z, q1.z)), COR_PAREDE)
 
 ## A ponta `k` (0 = começo, largura = fim) da porta encosta em parede, porta ou rocha perpendicular?
-func _encostada(pt: Dictionary, k: int) -> bool:
-	var x := int(pt.x); var y := int(pt.y)
+func _encostada(pt: Dictionary, k: int) -> int:   # 0 livre, 1 rocha, 2 parede ou porta
+	var x := int(pt.x); var y := int(pt.y); var res := 0
 	for lado in [-1, 0]:
 		var a: String; var b: String; var eixo: String
 		if str(pt.orient) == "v":
@@ -367,11 +385,47 @@ func _encostada(pt: Dictionary, k: int) -> bool:
 		else:
 			eixo = "v"; a = _id(x + k - 1, y + lado); b = _id(x + k, y + lado)
 		if a == b: continue
-		if a == "" or b == "": return true
+		if a == "" or b == "": res = maxi(res, 1); continue
 		var ab := _par(a, b)
 		if abertas.has(ab) and (abertas[ab] as String).contains(eixo): continue
-		return true
-	return false
+		res = 2
+	return res
+
+## A borda da mesma linha da porta, logo antes (k = -1) ou logo depois (k = largura), é parede comum?
+func _parede_na_linha(pt: Dictionary, k: int) -> bool:
+	var x := int(pt.x); var y := int(pt.y)
+	var a: String; var b: String; var chave: String
+	if str(pt.orient) == "v": a = _id(x - 1, y + k); b = _id(x, y + k); chave = "v:%d:%d" % [x, y + k]
+	else: a = _id(x + k, y - 1); b = _id(x + k, y); chave = "h:%d:%d" % [x + k, y]
+	if a == b or a == "" or b == "" or portas_borda.has(chave) or grades_fixas.has(_par(a, b)): return false
+	return not (abertas.has(_par(a, b)) and (abertas[_par(a, b)] as String).contains(str(pt.orient)))
+
+## Porta de madeira com só uma ponta encostada em parede/rocha perpendicular (30/11, pedido do Leonardo):
+## o desenho desliza ao longo da parede, para longe do canto, só o bastante para as pedras do arco
+## caberem com uma folga pequena. A casa da porta (regras, movimento) não muda. "desloca" no layout
+## (metros, + = para o fim da porta) força um valor.
+const FOLGA_CANTO := 0.04
+var desloca := {}      # id -> metros ao longo da parede
+var cortes := {}       # "v:x:y" -> [corta no começo, corta no fim] (parede vizinha encurtada)
+func _calcular_deslocamentos() -> void:
+	for pt in L.portas:
+		if pt.tipo in ["grade", "cela"]: continue
+		var n := int(pt.largura)
+		var e0 := _encostada(pt, 0); var e1 := _encostada(pt, n)
+		var d := 0.0
+		var pedra := 0.5 if n == 1 else 0.38     # o quanto as pedras saem do vão (estilo mais largo)
+		if pt.has("desloca"): d = float(pt.desloca)
+		elif e0 > 0 and e1 == 0 and _parede_na_linha(pt, n): d = pedra + FOLGA_CANTO - (ESP * 0.5 if e0 == 1 else 0.0)
+		elif e1 > 0 and e0 == 0 and _parede_na_linha(pt, -1): d = -(pedra + FOLGA_CANTO - (ESP * 0.5 if e1 == 1 else 0.0))
+		if absf(d) < 0.001: continue
+		desloca[str(pt.id)] = d
+		var o := str(pt.orient)
+		if d > 0.0:
+			var c := "%s:%d:%d" % [o, pt.x, int(pt.y) + n] if o == "v" else "%s:%d:%d" % [o, int(pt.x) + n, pt.y]
+			cortes[c] = [d, 0.0]
+		else:
+			var c := "%s:%d:%d" % [o, pt.x, int(pt.y) - 1] if o == "v" else "%s:%d:%d" % [o, int(pt.x) - 1, pt.y]
+			cortes[c] = [0.0, -d]
 
 func _instanciar(raiz: Node3D, nome: String, st: _St, brilho: bool) -> void:
 	if st.vazio(): return

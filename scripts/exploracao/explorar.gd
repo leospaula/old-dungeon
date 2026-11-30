@@ -867,6 +867,11 @@ func _desenhar_portas() -> void:
 		var cor := Color(1.0, 0.72, 0.3, 0.75) if str(pt.id) == _porta_acesa else Color(1.0, 0.72, 0.3, 0.38)
 		var comp: float = float(pt.largura) * 1.5
 		var x: float = pt.x * 1.5; var z: float = pt.y * 1.5
+		# porta desenhada deslocada do canto (meta "desloca" do gerador): a soleira vai junto
+		var np: Node3D = $Masmorra.get_node_or_null("Portas/" + str(pt.id))
+		var d: float = float(np.get_meta("desloca", 0.0)) if np else 0.0
+		if str(pt.orient) == "v": z += d
+		else: x += d
 		for lado: float in [-1.0, 1.0]:
 			if pt.orient == "v":
 				var x0: float = x + lado * 0.14; var x1: float = x + lado * 0.42
