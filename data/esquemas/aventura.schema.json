@@ -787,7 +787,6 @@
    "type": "object",
    "required": [
     "id",
-    "quando",
     "faz"
    ],
    "additionalProperties": false,
@@ -796,7 +795,8 @@
      "type": "string"
     },
     "quando": {
-     "$ref": "#/$defs/gatilho"
+     "$ref": "#/$defs/gatilho",
+     "description": "Sem \"quando\", o evento só dispara por um passo de cena {\"faz\": \"evento\", \"id\": ...} (ex.: a seção seguinte)."
     },
     "uma_vez": {
      "type": "boolean",
@@ -913,7 +913,9 @@
       "pose",
       "interacao",
       "fim_interacao",
-      "som"
+      "som",
+      "evento",
+      "atributos"
      ]
     },
     "quem": {

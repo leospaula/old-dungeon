@@ -2545,7 +2545,7 @@ func _linha_de_comando() -> void:
 		var cliques := 0   # --clicar=N: depois que tudo para, clica no PdM com conversa até N vezes
 		for x in _args():
 			if x.begins_with("--clicar="): cliques = int(x.trim_prefix("--clicar="))
-		cena.disparar(cena.eventos()[0])
+		if _secao_pedida() == "": cena.disparar(cena.eventos()[0])   # com --secao, a própria seção dispara o evento dela
 		var parada := 0.0; var n := 0
 		while true:
 			while parada < 5.0:

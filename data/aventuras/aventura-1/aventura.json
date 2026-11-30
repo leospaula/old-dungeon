@@ -967,9 +967,173 @@
     "escolher_dados": true,
     "ao_parar": [
      {
+      "faz": "evento",
+      "id": "prisioneiro-chefe"
+     },
+     {
       "faz": "interacao",
       "quem": "prisioneiro",
       "cena": "prisioneiro-volta"
+     }
+    ],
+    "ao_fim": [
+     {
+      "faz": "evento",
+      "id": "prisioneiro-chefe"
+     }
+    ]
+   }
+  ],
+  "prisioneiro-chefe": [
+   {
+    "faz": "pausa",
+    "s": 1.0
+   },
+   {
+    "faz": "camera",
+    "area": "1",
+    "pos": "C2",
+    "distancia": 7.0,
+    "inclinacao": 45.0
+   },
+   {
+    "faz": "pose",
+    "quem": "prisioneiro",
+    "pose": "em_pe"
+   },
+   {
+    "faz": "olhar",
+    "quem": "prisioneiro",
+    "para": "grupo"
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "Bom. Agora que a gente já se conhece, vamos acertar umas coisas."
+   },
+   {
+    "faz": "olhar",
+    "quem": "prisioneiro",
+    "para": "maior:for"
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "Olhem só pra vocês. Nem {maior:for} aí tem braço pra me encarar."
+   },
+   {
+    "faz": "olhar",
+    "quem": "prisioneiro",
+    "para": "maior:int"
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "E esperteza… {maior:int} talvez saiba ler. O resto, duvido."
+   },
+   {
+    "faz": "atributos",
+    "texto": "O prisioneiro mede cada um de cima a baixo. Força, Inteligência, Sabedoria, Destreza, Constituição e Carisma de cada um (a ficha completa abre com um clique na carta):"
+   },
+   {
+    "faz": "olhar",
+    "quem": "prisioneiro",
+    "para": "grupo"
+   },
+   {
+    "faz": "anim",
+    "quem": "prisioneiro",
+    "anim": "vitoria-braco"
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "Então fica assim: nesta cela, quem manda sou eu."
+   },
+   {
+    "faz": "escolha",
+    "quem": "prisioneiro",
+    "titulo": "Prisioneiro",
+    "texto": "Ele estufa o peito e espera alguém discordar.",
+    "opcoes": [
+     {
+      "id": "aceitar",
+      "texto": "Deixar ele achar que manda",
+      "fim": true,
+      "faz": [
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Gente sensata. Assim eu gosto."
+       }
+      ]
+     },
+     {
+      "id": "discordar",
+      "texto": "Discordar",
+      "dica": "{agente} encara o prisioneiro.",
+      "fim": true,
+      "faz": [
+       {
+        "faz": "pj",
+        "quem": "agente",
+        "ir": "pdm:prisioneiro",
+        "mensagem": "{nome} dá um passo à frente e encara o prisioneiro."
+       },
+       {
+        "faz": "olhar",
+        "quem": "prisioneiro",
+        "para": "agente"
+       },
+       {
+        "faz": "anim",
+        "quem": "prisioneiro",
+        "anim": "impacto-guarda",
+        "ate": 0.6
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Ah, é? Repete isso, {agente}, e eu te arrebento a cara."
+       },
+       {
+        "faz": "mensagem",
+        "texto": "Ele fecha o punho a um palmo do nariz de {agente}. Mais uma palavra e vira briga."
+       },
+       {
+        "faz": "anim",
+        "quem": "prisioneiro",
+        "anim": "parado"
+       }
+      ]
+     },
+     {
+      "id": "rir",
+      "texto": "Rir dele",
+      "fim": true,
+      "faz": [
+       {
+        "faz": "olhar",
+        "quem": "prisioneiro",
+        "para": "agente"
+       },
+       {
+        "faz": "anim",
+        "quem": "prisioneiro",
+        "anim": "impacto-guarda",
+        "ate": 0.6
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Tá rindo de quê? Quero ver rir com o nariz quebrado."
+       },
+       {
+        "faz": "anim",
+        "quem": "prisioneiro",
+        "anim": "parado"
+       }
+      ]
      }
     ]
    }
@@ -996,6 +1160,14 @@
    "faz": [
     {
      "cena": "prisioneiro-dados"
+    }
+   ]
+  },
+  {
+   "id": "prisioneiro-chefe",
+   "faz": [
+    {
+     "cena": "prisioneiro-chefe"
     }
    ]
   }
@@ -1047,6 +1219,37 @@
     }
    ],
    "evento": "prisioneiro-dados",
+   "atraso": 1.0
+  },
+  {
+   "id": "4",
+   "nome": "O prisioneiro se declara chefe da cela",
+   "eventos_feitos": [
+    "carcereiro-chega",
+    "prisioneiro-dados"
+   ],
+   "preparar": [
+    {
+     "faz": "surgir",
+     "quem": "prisioneiro",
+     "pdm": "prisioneiro",
+     "area": "1",
+     "pos": "C2"
+    },
+    {
+     "faz": "olhar",
+     "quem": "prisioneiro",
+     "para": "grupo"
+    },
+    {
+     "faz": "surgir",
+     "quem": "carcereiro",
+     "pdm": "carcereiro",
+     "area": "4",
+     "pos": "B4"
+    }
+   ],
+   "evento": "prisioneiro-chefe",
    "atraso": 1.0
   }
  ]

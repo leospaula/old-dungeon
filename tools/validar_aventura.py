@@ -164,6 +164,9 @@ def main():
             if p_.get("faz") == "escolha":
                 for k, op in enumerate(p_.get("opcoes", [])): passos_ok(f"{o}.opcoes[{k}]", op.get("faz", []))
                 passos_ok(f"{o}.ao_limite", p_.get("ao_limite", []))
+            if p_.get("faz") == "evento" and p_.get("id") not in eventos: E(o, f"evento '{p_.get('id')}' não existe")
+            if p_.get("faz") == "jogo_dados":
+                passos_ok(f"{o}.ao_parar", p_.get("ao_parar", [])); passos_ok(f"{o}.ao_fim", p_.get("ao_fim", []))
     for cid, passos in cenas.items(): passos_ok(f"cenas.{cid}", passos)
 
     # PdMs (a base pode ser do bestiário ou só um modelo de data/regras/animacoes.json)
@@ -188,7 +191,7 @@ def main():
         elif k == "prop_usado":
             if area_ok(onde, v["area"]): pos_ok(onde, v["area"], v["pos"])
     for i, ev in enumerate(av.get("eventos", [])):
-        gatilho_ok(f"eventos[{i}].quando", ev["quando"])
+        if "quando" in ev: gatilho_ok(f"eventos[{i}].quando", ev["quando"])   # sem quando: só por passo "evento"
         for j, f in enumerate(ev["faz"]):
             (k, v), = f.items(); o = f"eventos[{i}].faz[{j}]"
             if k == "cena":

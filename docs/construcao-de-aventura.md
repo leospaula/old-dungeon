@@ -247,6 +247,26 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
 - Conferência: `--teste=eventos --escolhas=deitar,desamarrar,jogar,…` roda a aventura a partir do primeiro
   evento, com os encadeados; imprime o `estado` e as pistas do diário.
 
+### Seção 4 — o prisioneiro se declara chefe da cela (30/11)
+- **Decisão do texto:** "cada jogador rola 3d6 para os atributos" **não vira mecânica**: o jogo usa os
+  personagens prontos, e as fichas já têm os atributos. A seção vira uma cena curta que **mostra** os
+  atributos (passo `atributos`: uma linha por personagem no registro) e mantém a fala do PdM.
+- **Texto que depende das fichas:** `{maior:for}`, `{menor:int}` etc. viram o nome de quem do grupo tem o
+  maior/menor valor; o mesmo vale em `quem` e no `para` do `olhar` (`"maior:int"`). Assim a fala "nem o
+  mais forte de vocês…" aponta para o personagem certo, qualquer que seja o grupo escolhido.
+- **"Deixe-os reagir"** vira uma `escolha` com as reações possíveis (aceitar, discordar, rir). "Antes de
+  virar briga" = a ameaça fica só na pose (guarda de punho, `impacto-guarda` com `ate`) e numa `mensagem`;
+  não há ataque.
+- **Encadear seções:** a seção começa quando a anterior acaba, por qualquer caminho. O jogo de dados acaba
+  de dois jeitos (o grupo para, ou ouve tudo): `ao_parar` e `ao_fim` têm o passo `{"faz": "evento", "id":
+  "prisioneiro-chefe"}`. O evento não tem `quando` (só dispara por esse passo), roda uma vez só e espera a
+  cena atual acabar.
+- **Teste:** `secoes` ganhou a "4"; `tools/testes.txt` tem `secao4`, `dados_fim` (joga até as 5
+  informações, semente 7 = 9 rodadas) e a `aventura1` passando pela seção 4. Tempo de jogo da cena: ~26 s
+  (aceitar) a ~33 s (discordar).
+- Falta: animação própria de ameaça (murro na palma da mão) e de "eu mando aqui"; hoje são `impacto-guarda`
+  e `vitoria-braco` da biblioteca.
+
 ### Som das cenas (27/11)
 - Cada momento da aventura ganha som de três jeitos, nesta ordem de preferência:
   1. **automático pelo evento do jogo** (porta, grade, passo, golpe, dado, tocha): nada a escrever na cena;

@@ -30,14 +30,22 @@ extends RefCounted
 ##            rola o dado dele e cada personagem o seu (um dado diferente para cada um, na ordem de marcha);
 ##            se alguém do grupo tirar mais, o PdM conta a próxima informação de `revela` (vai para o diário);
 ##            se ele tirar mais, cada um fica devendo `aposta` po (aventura.estado.dividas). Pode-se parar
-##            (roda `ao_parar`). Com `escolher_dados`, o grupo escolhe quem pega cada dado (uma vez).
+##            (roda `ao_parar`); contadas todas, roda `ao_fim`. Com `escolher_dados`, o grupo escolhe quem
+##            pega cada dado (uma vez).
 ##   pose     {quem, pose: "amarrado" | "solto" | "sentado" | "em_pe"}   mãos amarradas na frente (IK) ou
 ##            soltas; sentado no chão (o "levantar" parado no meio) ou de pé de novo
 ##   interacao {quem, cena}                 ícone de conversa em cima do PdM; um clique nele roda a cena
 ##   fim_interacao {quem}                   tira o ícone
 ##   sumir    {quem}
 ##   cena     {id}                          roda outra cena
-## "quem" é o id de um PdM da cena, "agente" (quem age no grupo) ou "mais_forte" (maior FOR).
+##   evento   {id}                          dispara um evento da aventura (uma vez só); ele roda depois que
+##            a cena atual terminar (é assim que uma seção passa para a próxima)
+##   atributos {texto}                      registra os seis atributos de cada um do grupo (Seção 4 da
+##            aventura 1: o jogo não rola 3d6, valem as fichas prontas)
+## "quem" é o id de um PdM da cena, "agente" (quem age no grupo), "mais_forte" (maior FOR) ou
+## "maior:<atributo>" / "menor:<atributo>" (for, int, sab, des, con, car): quem do grupo tem o maior ou o
+## menor valor. Nos textos, {agente}, {mais_forte}, {maior:int}, {menor:for}… viram o nome; {pdm:id} o
+## nome do PdM. "olhar" aceita esses mesmos "quem" em "para".
 
 const Sons = preload("res://scripts/visual/sons.gd")
 const Dados = preload("res://scripts/regras/dados.gd")
@@ -220,6 +228,14 @@ func passo(p: Dictionary) -> void:
 			ex._remover_pdm(str(p.quem))
 		"cena":
 			await rodar(ex.aventura.d.get("cenas", {}).get(str(p.id), []))
+		"evento":   # sem await: o evento espera esta cena acabar (uma cena de cada vez)
+			for ev in eventos():
+				if str(ev.get("id", "")) == str(p.id): disparar(ev)
+		"atributos":
+			if p.has("texto"): ex._registrar("[i]%s[/i]" % _trocar(str(p.texto)))
+			for h in ex.vivos():
+				var a: Dictionary = h.ficha.p.atributos
+				ex._registrar("%s — %s" % [h.nome, " · ".join(ATRIBUTOS.map(func(k): return "%s %d" % [k.to_upper(), int(a.get(k, 0))]))])
 		_:
 			push_warning("passo de cena desconhecido: %s" % p)
 
@@ -233,7 +249,20 @@ func quem(p: Dictionary) -> Node3D:
 		"agente": return _alvo_pj if is_instance_valid(_alvo_pj) else ex.agente()
 		"mais_forte": return _mais_forte()
 		"pj": return _alvo_pj if is_instance_valid(_alvo_pj) else ex.agente()
+	if id.begins_with("maior:") or id.begins_with("menor:"): return _extremo(id.get_slice(":", 1), id.begins_with("maior:"))
 	return ex.pdms.get(id, null)
+
+const ATRIBUTOS := ["for", "int", "sab", "des", "con", "car"]
+
+## Quem do grupo tem o maior (ou o menor) valor no atributo; empate fica com quem vem antes na marcha.
+func _extremo(atr: String, maior: bool) -> Node3D:
+	var m: Node3D = null
+	for h in ex.vivos():
+		var v := int(h.ficha.p.atributos.get(atr, 0))
+		if m == null: m = h; continue
+		var mv := int(m.ficha.p.atributos.get(atr, 0))
+		if (maior and v > mv) or (not maior and v < mv): m = h
+	return m
 
 # ---------- poses e interação ----------
 
@@ -316,7 +345,7 @@ func _ponto(para, q: Node3D) -> Vector3:
 		var s := Vector3.ZERO; var n := 0
 		for h in ex.vivos(): s += h.global_position; n += 1
 		return s / maxf(n, 1)
-	var o: Node3D = ex.pdms.get(str(para), null)
+	var o: Node3D = quem({"quem": str(para)})   # PdM, agente, maior:for…
 	return o.global_position if o else q.global_position + q.frente_vetor()
 
 ## Casa livre mais perto de `c` (a própria, se livre), do mesmo lado das paredes.
@@ -618,6 +647,12 @@ func _trocar(t: String) -> String:
 	t = t.replace("{agente}", ex.agente().nome).replace("{mais_forte}", mf.nome if mf else "")
 	var pd: Dictionary = ex.aventura.d.get("pdms", {}) if ex.aventura else {}
 	for k in pd: t = t.replace("{pdm:%s}" % k, str(pd[k].get("nome", k)))   # nome do PdM num lugar só
+	for atr in ATRIBUTOS:
+		for lado in ["maior", "menor"]:
+			var marca := "{%s:%s}" % [lado, atr]
+			if t.contains(marca):
+				var h := _extremo(atr, lado == "maior")
+				t = t.replace(marca, h.nome if h else "")
 	return t
 
 # ---------- jogo de dados contra um PdM ----------
@@ -729,3 +764,4 @@ func _jogo_dados(p: Dictionary) -> void:
 	if falas.has("fim"): await _falar(q, _trocar(str(falas.fim)))
 	if not dividas.is_empty():
 		ex._registrar("[i]Dívidas com %s: %s.[/i]" % [q.nome, ", ".join(dividas.keys().map(func(k): return "%s %d po" % [k, int(dividas[k])]))])
+	await rodar(p.get("ao_fim", []))
