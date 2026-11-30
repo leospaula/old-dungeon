@@ -506,6 +506,9 @@ func _criar_pdm(id: String, pdm_id: String, c: Vector2i) -> Node3D:
 	a.ca = int(d.get("ca", m.get("ca", 9))); a.thac0 = int(d.get("thac0", Regras.thac0_monstro(str(m.get("dv", "1"))) if not m.is_empty() else 19))
 	a.pv = int(d.get("pv", 4)); a.pv_max = a.pv
 	a.dano = str(d.get("dano", "1d4")); a.arma = str(d.get("arma", "arma"))
+	# Para lutar (passo "combate" de cena): moral, XP e movimento da criatura base, se ela está no bestiário.
+	a.moral = int(d.get("moral", m.get("moral", 12))); a.xp = int(d.get("xp", m.get("xp", 0)))
+	if m.has("mov_m"): a.mov_combate_m = Regras.taxa_combate_m(float(m.mov_m))
 	add_child(a); a.colocar(c)
 	var cri: Dictionary = Bibliotecas.criatura(base)
 	if not cri.is_empty() and ResourceLoader.exists(str(cri.modelo)):
@@ -527,6 +530,7 @@ func _criar_pdm(id: String, pdm_id: String, c: Vector2i) -> Node3D:
 	a.olhar_para(heroi.position)
 	a.passo_iniciado.connect(_ao_iniciar_passo.bind(a))
 	a.chegou.connect(func(_c, _m): _atualizar_visao())
+	a.tree_exiting.connect(func(): if pdms.get(id) == a: pdms.erase(id))   # fugiu e sumiu: sai da lista
 	a.visible = mestre or visao.visiveis.has(c)
 	if pdms.has(id) and is_instance_valid(pdms[id]): pdms[id].queue_free()
 	pdms[id] = a
@@ -1354,7 +1358,7 @@ func _atualizar_visao() -> void:
 
 func _atualizar_monstros_visiveis() -> void:
 	for id in pdms:
-		var p: Node3D = pdms[id]
+		var p = pdms[id]
 		if is_instance_valid(p): p.visible = mestre or visao.visiveis.has(p.celula) or visao.visiveis.has(p.proxima_celula())
 	for m in monstros:
 		if is_instance_valid(m) and m.vivo():
@@ -1503,6 +1507,34 @@ func _comecar_combate(grupo_ve: bool, monstros_veem: bool) -> void:
 	_atualizar_visao()
 	_anotar_combate(lista)
 	combate.iniciar(vivos(), lista, sg, sm)
+
+## Luta armada por uma cena (passo "combate"): os PdMs `ids_monstros` viram monstros, `ids_aliados` lutam do
+## lado do grupo (o jogo controla). Surpresa: só os monstros rolam (1d6 ≤ `surpresa` = surpreendidos, rodada
+## livre do grupo); o grupo não é surpreendido. Devolve "vitoria" ou "derrota".
+func combate_de_cena(ids_monstros: Array, ids_aliados: Array, surpresa: int) -> String:
+	var lista: Array = []
+	for id in ids_monstros:
+		var m: Node3D = pdms.get(str(id), null)
+		if m == null or not m.vivo(): continue
+		m.lado = "monstros"; m.empunhar(true); lista.append(m)
+	var al: Array = []
+	for id in ids_aliados:
+		var x: Node3D = pdms.get(str(id), null)
+		if x and x.vivo(): al.append(x)
+	if lista.is_empty(): return "vitoria"
+	var sm := surpresa == -1   # -1: a cena já rolou e deu surpresa
+	if surpresa > 0:
+		var r := Dados.d(6); sm = r <= surpresa
+		_registrar("Surpresa: os monstros rolam d6 = %d (surpreendidos com 1–%d) → %s" % [r, surpresa,
+			"[color=#9ad0ff]surpreendidos: rodada livre do grupo[/color]" if sm else "atentos"])
+	await _grupo_em_guarda()
+	luz.set_grade(true)
+	_atualizar_visao()
+	_anotar_combate(lista)
+	combate.iniciar(vivos(), lista, false, sm, al)
+	var fim: Array = await combate.terminou
+	await get_tree().create_timer(2.8).timeout   # a comemoração e quem acorda (_fim_do_combate)
+	return str(fim[0])
 
 ## Todos param na próxima célula, sacam as armas e mostram o nome.
 func _grupo_em_guarda() -> void:
@@ -1748,11 +1780,12 @@ func _atualizar_hud() -> void:
 			info = "Vez %s" % (("do " + v.nome) if v.visible else "de algo no escuro")
 	var ordem: Array = []
 	for lado in combate.ordem_lados:
-		var lista: Array = combate.grupo if lado == "grupo" else combate.monstros
+		var lista: Array = (combate.grupo + combate.aliados) if lado == "grupo" else combate.monstros
 		for a in lista:
 			if not is_instance_valid(a): continue
-			var visto: bool = a.lado == "grupo" or a.visible
-			ordem.append({"nome": a.nome if visto else "?", "lado": a.lado, "vivo": a.vivo(), "vez": a == v, "no": a,
+			var aliado: bool = a in combate.aliados
+			var visto: bool = a.lado == "grupo" or aliado or a.visible
+			ordem.append({"nome": a.nome if visto else "?", "lado": "grupo" if aliado else a.lado, "vivo": a.vivo(), "vez": a == v, "no": a,
 				"retrato": (str(a.ficha.id) if a.get("ficha") else str(a.nome).get_slice(" ", 0).to_lower()) if visto else ""})
 	# Dica do inimigo sob o mouse: o que precisa no d20, a chance e o dano.
 	var alvo := {}
@@ -1799,6 +1832,7 @@ func _linha_de_comando() -> void:
 		if a.begins_with("--captura="): captura = a.trim_prefix("--captura=")
 		if a.begins_with("--teste="): teste = a.trim_prefix("--teste=")
 		if a.begins_with("--escolhas="): cena.escolhas_auto = Array(a.trim_prefix("--escolhas=").split(",")); cena.escolhas_teste = true
+	combate.auto_grupo = _args().has("--auto-combate")
 	for a in _args():
 		if a.begins_with("--cena=") and teste == "": cena.rodar_cena(a.trim_prefix("--cena="))   # roda a cena já (sem esperar o gatilho)
 	if captura == "" and teste == "": return
@@ -2563,7 +2597,7 @@ func _linha_de_comando() -> void:
 		while true:
 			while parada < 5.0:
 				await get_tree().create_timer(0.5).timeout
-				parada = 0.0 if cena.ativa else parada + 0.5
+				parada = 0.0 if (cena.ativa or combate.ativo) else parada + 0.5
 				n += 1
 				if fotos != "" and n % 3 == 0: _foto("%s-%03d.png" % [fotos, n / 3])
 			var alvo: Node3D = null

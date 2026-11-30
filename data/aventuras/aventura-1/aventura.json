@@ -137,6 +137,18 @@
    "atitude": "hostil",
    "quer": "Escravos para as minas de sal.",
    "base": "prisioneiro"
+  },
+  "goblin": {
+   "nome": "Goblin",
+   "base": "goblin",
+   "atitude": "hostil",
+   "pv": 2,
+   "ca": 6,
+   "dano": "1d4",
+   "arma": "lâmina curva",
+   "empunhar": true,
+   "retrato": "goblin",
+   "quer": "Obedecer o hobgoblin e não apanhar dele."
   }
  },
  "cenas": {
@@ -1820,6 +1832,369 @@
     "faz": "mensagem",
     "texto": "Combinado o plano, vocês esperam no escuro da cela. Lá fora, passos de novo, e desta vez não são só os dele."
    }
+  ],
+  "luta-cela": [
+   {
+    "faz": "mensagem",
+    "texto": "Passos de bota e passos miúdos, muitos. O hobgoblin volta com as algemas, e não está sozinho."
+   },
+   {
+    "faz": "som",
+    "som": "passo_bota",
+    "volume": -2
+   },
+   {
+    "faz": "camera",
+    "area": "2",
+    "pos": "C2",
+    "dx": -0.75,
+    "dz": 1.2,
+    "distancia": 11.0,
+    "inclinacao": 64.0,
+    "guinada": -200.0
+   },
+   {
+    "faz": "surgir",
+    "quem": "goblin1",
+    "pdm": "goblin",
+    "area": "4",
+    "pos": "A1"
+   },
+   {
+    "faz": "surgir",
+    "quem": "goblin2",
+    "pdm": "goblin",
+    "area": "4",
+    "pos": "B1"
+   },
+   {
+    "faz": "surgir",
+    "quem": "goblin3",
+    "pdm": "goblin",
+    "area": "4",
+    "pos": "C1"
+   },
+   {
+    "faz": "surgir",
+    "quem": "goblin4",
+    "pdm": "goblin",
+    "area": "4",
+    "pos": "A2"
+   },
+   {
+    "faz": "surgir",
+    "quem": "goblin5",
+    "pdm": "goblin",
+    "area": "4",
+    "pos": "C2"
+   },
+   {
+    "faz": "andar_grupo",
+    "quem": [
+     "carcereiro",
+     "goblin1",
+     "goblin2",
+     "goblin3",
+     "goblin4",
+     "goblin5"
+    ],
+    "destinos": [
+     {
+      "area": "2",
+      "pos": "B2"
+     },
+     {
+      "area": "2",
+      "pos": "A1"
+     },
+     {
+      "area": "2",
+      "pos": "B1"
+     },
+     {
+      "area": "2",
+      "pos": "C1"
+     },
+     {
+      "area": "2",
+      "pos": "D1"
+     },
+     {
+      "area": "2",
+      "pos": "D2"
+     }
+    ]
+   },
+   {
+    "faz": "som",
+    "som": "correntes",
+    "quem": "carcereiro"
+   },
+   {
+    "faz": "olhar",
+    "quem": "carcereiro",
+    "para": "grupo"
+   },
+   {
+    "faz": "fala",
+    "quem": "carcereiro",
+    "texto": "Pra trás! Todo mundo encostado na parede do fundo! Quem se mexer leva chicotada."
+   },
+   {
+    "faz": "se",
+    "estado": "plano",
+    "igual": "emboscada",
+    "entao": [
+     {
+      "faz": "mensagem",
+      "texto": "Vocês fingem obedecer, mas ficam colados nas barras, dos dois lados da porta."
+     },
+     {
+      "faz": "grupo",
+      "acao": "encostar",
+      "porta": "P17"
+     }
+    ],
+    "senao": [
+     {
+      "faz": "grupo",
+      "acao": "recuar",
+      "porta": "P17"
+     }
+    ]
+   },
+   {
+    "faz": "se",
+    "estado": "plano",
+    "igual": "doente",
+    "entao": [
+     {
+      "faz": "pose",
+      "quem": "estado:plano_isca",
+      "pose": "deitado"
+     },
+     {
+      "faz": "mensagem",
+      "texto": "{estado:plano_isca} se joga no chão, gemendo alto."
+     },
+     {
+      "faz": "fala",
+      "quem": "prisioneiro",
+      "texto": "Ei! Esse aí tá morrendo! Se morrer, o feiticeiro vai querer saber por quê!"
+     }
+    ]
+   },
+   {
+    "faz": "som",
+    "som": "chaves",
+    "quem": "carcereiro",
+    "volume": -4,
+    "espera": 0.8
+   },
+   {
+    "faz": "abrir_porta",
+    "porta": "P17",
+    "quem": "carcereiro"
+   },
+   {
+    "faz": "se",
+    "estado": "plano",
+    "igual": "algemar",
+    "entao": [
+     {
+      "faz": "andar",
+      "quem": "carcereiro",
+      "ate": "estado:plano_isca"
+     },
+     {
+      "faz": "fala",
+      "quem": "carcereiro",
+      "texto": "Você primeiro. Estica esses pulsos."
+     },
+     {
+      "faz": "surpresa",
+      "n": 3
+     },
+     {
+      "faz": "se",
+      "estado": "surpresa_monstros",
+      "igual": 0,
+      "entao": [
+       {
+        "faz": "algemar",
+        "quem": "estado:plano_isca"
+       },
+       {
+        "faz": "mensagem",
+        "texto": "As algemas fecham nos pulsos de {estado:plano_isca} antes que alguém se mexa."
+       },
+       {
+        "faz": "fala",
+        "quem": "carcereiro",
+        "texto": "Hah! Próximo!"
+       }
+      ],
+      "senao": [
+       {
+        "faz": "mensagem",
+        "texto": "Enquanto ele se atrapalha com as algemas, vocês pulam em cima!"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "faz": "se",
+    "estado": "plano",
+    "igual": "doente",
+    "entao": [
+     {
+      "faz": "andar",
+      "quem": "carcereiro",
+      "ate": "estado:plano_isca"
+     },
+     {
+      "faz": "andar",
+      "quem": "goblin1",
+      "area": "1",
+      "pos": "B1"
+     },
+     {
+      "faz": "fala",
+      "quem": "carcereiro",
+      "texto": "Que frescura é essa? Levanta!"
+     },
+     {
+      "faz": "surpresa",
+      "n": 3
+     },
+     {
+      "faz": "se",
+      "estado": "surpresa_monstros",
+      "igual": 1,
+      "entao": [
+       {
+        "faz": "mensagem",
+        "texto": "{estado:plano_isca} pula de pé, e vocês caem em cima dele!"
+       }
+      ],
+      "senao": [
+       {
+        "faz": "mensagem",
+        "texto": "Ele desconfia e recua um passo antes de vocês avançarem."
+       }
+      ]
+     },
+     {
+      "faz": "pose",
+      "quem": "estado:plano_isca",
+      "pose": "levantar"
+     }
+    ]
+   },
+   {
+    "faz": "se",
+    "estado": "plano",
+    "igual": "emboscada",
+    "entao": [
+     {
+      "faz": "andar",
+      "quem": "carcereiro",
+      "area": "1",
+      "pos": "B1"
+     },
+     {
+      "faz": "surpresa",
+      "n": 2
+     },
+     {
+      "faz": "se",
+      "estado": "surpresa_monstros",
+      "igual": 1,
+      "entao": [
+       {
+        "faz": "mensagem",
+        "texto": "Ele mal passa da porta e vocês pulam dos dois lados!"
+       }
+      ],
+      "senao": [
+       {
+        "faz": "mensagem",
+        "texto": "Ele vê vocês colados na grade e ergue o chicote: — Eu disse pra trás!"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "faz": "combate",
+    "monstros": [
+     "carcereiro",
+     "goblin1",
+     "goblin2",
+     "goblin3",
+     "goblin4",
+     "goblin5"
+    ],
+    "aliados": [
+     "prisioneiro"
+    ],
+    "vitoria": [
+     {
+      "faz": "mensagem",
+      "texto": "A luta acaba. No vestíbulo só se ouve a respiração de vocês."
+     },
+     {
+      "faz": "andar",
+      "quem": "prisioneiro",
+      "ate": "carcereiro"
+     },
+     {
+      "faz": "mensagem",
+      "texto": "O prisioneiro revista o hobgoblin caído: um molho de chaves, as algemas e um frasco pequeno."
+     },
+     {
+      "faz": "fala",
+      "quem": "prisioneiro",
+      "texto": "Uma poção de cura. Uma só. Quem tá mais estropiado fica com ela."
+     },
+     {
+      "faz": "escolher_pj",
+      "quem": "prisioneiro",
+      "titulo": "A poção de cura",
+      "texto": "Só há uma poção. Quem fica com ela?",
+      "chave": "pocao_dono"
+     },
+     {
+      "faz": "item",
+      "quem": "agente",
+      "item": "poção de cura",
+      "qtd": 1
+     },
+     {
+      "faz": "item",
+      "quem": "agente",
+      "item": "chaves",
+      "qtd": 1
+     },
+     {
+      "faz": "item",
+      "quem": "agente",
+      "item": "algemas",
+      "qtd": 1
+     },
+     {
+      "faz": "estado",
+      "chave": "luta_cela",
+      "valor": "vencida"
+     },
+     {
+      "faz": "fala",
+      "quem": "prisioneiro",
+      "texto": "Agora sim. Vamos sair daqui antes que apareça mais alguém."
+     }
+    ]
+   }
   ]
  },
  "eventos": [
@@ -1875,6 +2250,18 @@
    "faz": [
     {
      "cena": "plano"
+    }
+   ]
+  },
+  {
+   "id": "luta-cela",
+   "quando": {
+    "evento": "plano"
+   },
+   "atraso": 2.0,
+   "faz": [
+    {
+     "cena": "luta-cela"
     }
    ]
   }
@@ -2028,6 +2415,50 @@
     }
    ],
    "evento": "plano",
+   "atraso": 1.0
+  },
+  {
+   "id": "7",
+   "nome": "A luta na cela",
+   "eventos_feitos": [
+    "carcereiro-chega",
+    "prisioneiro-dados",
+    "prisioneiro-chefe",
+    "paes",
+    "plano"
+   ],
+   "preparar": [
+    {
+     "faz": "surgir",
+     "quem": "prisioneiro",
+     "pdm": "prisioneiro",
+     "area": "1",
+     "pos": "B3"
+    },
+    {
+     "faz": "olhar",
+     "quem": "prisioneiro",
+     "para": "grupo"
+    },
+    {
+     "faz": "surgir",
+     "quem": "carcereiro",
+     "pdm": "carcereiro",
+     "area": "4",
+     "pos": "B4"
+    },
+    {
+     "faz": "prop",
+     "tipo": "cesta-paes",
+     "area": "1",
+     "pos": "B2"
+    }
+   ],
+   "estado": {
+    "plano": "algemar",
+    "plano_isca": "Durgo"
+   },
+   "evento": "luta-cela",
    "atraso": 1.0
   }
  ]

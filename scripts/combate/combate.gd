@@ -35,6 +35,8 @@ var restante := 0.0        # metros de movimento que sobram na vez de um persona
 var previa_m := -1.0       # custo do caminho sob o mouse
 var grupo: Array = []
 var monstros: Array = []
+var aliados: Array = []    # PdMs que lutam do lado do grupo, controlados pelo jogo (ex.: o prisioneiro)
+var auto_grupo := false    # testes (--auto-combate): a vez dos personagens é jogada como a de um aliado
 var _alc := {}             # onde quem age pode parar (custo, anterior)
 var _alc_todo := {}        # inclui as casas de aliados, que se atravessam mas onde não se para
 var ordem_lados: Array = []   # ordem dos lados nesta rodada (para a tela de iniciativa)
@@ -50,10 +52,10 @@ var _moral_metade := false
 const COR_VEZ := Color(1.0, 0.8, 0.3, 0.9)
 const RAIO_VEZ := 0.55
 
-func iniciar(g: Array, m: Array, surpreso_grupo: bool, surpreso_monstros: bool) -> void:
-	grupo = g; monstros = m; ativo = true; rodada = 0; _mortos = 0; _xp = 0
+func iniciar(g: Array, m: Array, surpreso_grupo: bool, surpreso_monstros: bool, al: Array = []) -> void:
+	grupo = g; monstros = m; aliados = al; ativo = true; rodada = 0; _mortos = 0; _xp = 0
 	_moral_primeira = false; _moral_metade = false
-	for x in grupo + monstros: _entrar(x)
+	for x in grupo + monstros + aliados: _entrar(x)
 	var vistos := monstros.filter(func(x): return _ve(x))
 	var nomes := ", ".join(vistos.map(func(x): return x.nome)) if not vistos.is_empty() else "algo no escuro"
 	registro.emit("[b]Combate![/b] %s." % nomes)
@@ -66,6 +68,10 @@ func iniciar(g: Array, m: Array, surpreso_grupo: bool, surpreso_monstros: bool) 
 func _laco(rodada_de_surpresa: bool, grupo_surpreso: bool) -> void:
 	while ativo:
 		rodada += 1
+		if auto_grupo and rodada > 40:   # testes: luta que não acaba (alguém que ninguém alcança) falha na hora
+			var vivos_m: Array = monstros.filter(func(x): return is_instance_valid(x) and x.vivo()).map(func(x): return "%s em %s" % [x.nome, x.celula])
+			print("TESTE FALHOU: luta travada depois de 40 rodadas; monstros vivos: ", vivos_m)
+			get_tree().quit(3); return
 		var ordem: Array = []
 		if rodada == 1 and rodada_de_surpresa:
 			ordem = ["monstros"] if grupo_surpreso else ["grupo"]
@@ -79,11 +85,12 @@ func _laco(rodada_de_surpresa: bool, grupo_surpreso: bool) -> void:
 			registro.emit("[color=#c8b89a]— Rodada %d —[/color] iniciativa: grupo %d × monstros %d" % [rodada, ig, im])
 		ordem_lados = ordem
 		for lado in ordem:
-			var lista: Array = grupo if lado == "grupo" else monstros
+			var lista: Array = (grupo + aliados) if lado == "grupo" else monstros
 			for a in lista.duplicate():
 				if not ativo: break
 				if not is_instance_valid(a) or not a.vivo(): continue
-				if lado == "grupo": await _turno_personagem(a)
+				if a in aliados: await _turno_aliado(a)
+				elif lado == "grupo": await _turno_personagem(a)
 				else: await _turno_monstro(a)
 				if _checar_fim(): break
 			if not ativo: break
@@ -94,6 +101,18 @@ func _laco(rodada_de_surpresa: bool, grupo_surpreso: bool) -> void:
 func _turno_personagem(h: Node) -> void:
 	vez = h; restante = h.mov_combate_m
 	h.set_meta("trocou", false)
+	if bool(h.get_meta("algemado", false)):   # gasta a vez se soltando (a isca do plano da Seção 6)
+		marca_vez.limpar(); marca_vez.alvo(h.celula, COR_VEZ, RAIO_VEZ); marca_vez.seguir(h, h.celula)
+		mudou.emit()
+		h.set_meta("algemado", false)
+		registro.emit("%s gasta a vez se livrando das algemas." % _nome(h))
+		Sons.tocar("correntes", h)
+		var sk: Array = h.find_children("MaosAmarradas", "", true, false)
+		if not sk.is_empty(): await sk[0].soltar()
+		else: await get_tree().create_timer(0.8).timeout
+		return
+	if auto_grupo:
+		await _turno_aliado(h); return
 	if no_fosso.is_valid() and no_fosso.call(h):
 		marca_alcance.limpar(); marca_vez.limpar(); marca_vez.alvo(h.celula, COR_VEZ, RAIO_VEZ); marca_vez.seguir(h, h.celula)
 		mudou.emit()
@@ -252,7 +271,7 @@ func _turno_monstro(m: Node) -> void:
 	vez = m; mudou.emit()
 	marca_vez.limpar(); marca_vez.alvo(m.celula, Color(0.95, 0.3, 0.2, 0.9), RAIO_VEZ); marca_vez.seguir(m, m.celula)
 	await get_tree().create_timer(0.35).timeout
-	var alvo := _mais_proximo(m, grupo)
+	var alvo := _mais_proximo(m, grupo + aliados)
 	if alvo == null: return
 	if not grade.adjacentes(m.celula, alvo.celula):
 		var ocup := _ocupadas(m)
@@ -268,6 +287,26 @@ func _turno_monstro(m: Node) -> void:
 		await _atacar(m, alvo)
 	else:
 		await get_tree().create_timer(0.2).timeout
+
+## Vez de um aliado (PdM do lado do grupo): o jogo controla, como um monstro ao contrário: vai até o
+## inimigo vivo mais perto e ataca.
+func _turno_aliado(a: Node) -> void:
+	vez = a; mudou.emit()
+	marca_vez.limpar(); marca_vez.alvo(a.celula, Color(0.55, 0.85, 0.45, 0.9), RAIO_VEZ); marca_vez.seguir(a, a.celula)
+	await get_tree().create_timer(0.35).timeout
+	var alvo := _mais_proximo(a, monstros)
+	if alvo == null: return
+	if not grade.adjacentes(a.celula, alvo.celula):
+		var alc: Dictionary = grade.alcance(a.celula, a.mov_combate_m, _ocupadas(a), true)
+		var destino := Vector2i(-999, -999); var menor := INF
+		for c in alc:
+			if grade.adjacentes(c, alvo.celula) and float(alc[c][0]) < menor:
+				menor = float(alc[c][0]); destino = c
+		if destino == Vector2i(-999, -999): destino = _rumo(alc, a, alvo)
+		if destino != Vector2i(-999, -999) and destino != a.celula:
+			await _andar(a, grade.refazer(alc, destino))
+	if grade.adjacentes(a.celula, alvo.celula): await _atacar(a, alvo)
+	else: await get_tree().create_timer(0.2).timeout
 
 # ---------- ataque, baixas e moral ----------
 
@@ -339,14 +378,18 @@ func _atacar(a: Node, alvo: Node, distancia := false) -> void:
 		alvo.recuar(a.global_position, 0.18 + 0.12 * forca)
 		if camera: camera.tremer((0.09 if no_grupo else 0.06) * forca)
 		Sons.tocar(_som_golpe(a, distancia), alvo)
-		Sons.criatura(alvo, "morte" if alvo.pv <= 0 else "dor", -2.0)
+		Sons.criatura(alvo, "morte" if alvo.pv <= 0 and alvo.lado == "monstros" else "dor", -2.0)
 		if alvo.pv > 0 and randf() < 0.4: get_tree().create_timer(0.5).timeout.connect(func(): if is_instance_valid(a): Sons.criatura(a, "acerta"))
 		if alvo.ca <= 4 and not distancia: Sons.tocar("acerto_armadura", alvo, -3.0)
 		Efeitos.texto(alvo.get_parent(), topo, ("CRÍTICO!  %d" % dano) if critico else str(dano),
 			Color(1, 0.35, 0.25) if no_grupo else Color(1, 0.85, 0.35), minf(0.9 + 0.1 * minf(dano, 6) + (0.15 if critico else 0.0), 1.4))
 		if alvo.pv <= 0:
 			alvo.animar_morte()
-			registro.emit("[color=#ff7a5a]%s cai.[/color]" % _nome(alvo))
+			if alvo.lado == "monstros":
+				registro.emit("[color=#ff7a5a]%s cai.[/color]" % _nome(alvo))
+			else:   # regra provisória (30/11): personagem e aliado a 0 PV desmaiam; acordam com 1 PV se o grupo vencer
+				alvo.desacordado = true
+				registro.emit("[color=#ff7a5a]%s cai desacordado.[/color]" % _nome(alvo))
 			_baixa(alvo)
 		else:
 			alvo.animar_dano()
@@ -420,7 +463,12 @@ func _checar_fim() -> bool:
 	var m := monstros.any(func(x): return is_instance_valid(x) and x.vivo())
 	if g and m: return false
 	ativo = false; vez = null; _por_cursor("")
-	for x in grupo + monstros:
+	if g:   # vitória: quem desmaiou acorda com 1 PV
+		for x in grupo + aliados:
+			if is_instance_valid(x) and bool(x.desacordado):
+				x.desacordado = false; x.pv = 1; x.acordar()
+				registro.emit("%s acorda, zonzo, com 1 PV." % _nome(x))
+	for x in grupo + monstros + aliados:
 		if is_instance_valid(x): x.no_combate = false
 	marca_alcance.limpar(); marca_caminho.limpar(); marca_vez.limpar()
 	terminou.emit("vitoria" if g else "derrota", _xp, rodada)
@@ -483,7 +531,7 @@ func _barram(quem: Node) -> Dictionary:
 
 func _ocupadas(exceto: Node) -> Dictionary:
 	var d := {}
-	for x in grupo + monstros:
+	for x in grupo + monstros + aliados:
 		if is_instance_valid(x) and x != exceto and x.vivo(): d[x.celula] = true; d[x.proxima_celula()] = true
 	return d
 

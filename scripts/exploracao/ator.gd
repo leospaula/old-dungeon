@@ -34,6 +34,7 @@ var moral := 12
 var xp := 0
 var fugindo := false
 var no_combate := false   # ligado pelo combate enquanto ele dura
+var desacordado := false  # caiu a 0 PV numa luta (personagem ou aliado): acorda com 1 PV se o grupo vencer
 var perto_de_inimigo: Callable   # (ator) -> bool, dado pelo combate: até 3 casas de um inimigo vivo
 var infravisao_m := 0.0
 var anim_especial_ate := 0   # ms: até lá o andar não troca a animação (pulo por cima do fosso)
@@ -422,7 +423,7 @@ func animar_morte() -> void:
 		tocar("morrer", 0.3)
 		get_tree().create_timer(0.75).timeout.connect(func(): if is_instance_valid(self) and visible: Sons.tocar("cair", self))
 		if _tem("morrer"): player.seek(MORRER_INICIO, false)
-		if lado != "grupo":
+		if lado == "monstros" or (lado != "grupo" and not desacordado):
 			var resta: float = player.get_animation(anim.get("morrer", "")).length - MORRER_INICIO if _tem("morrer") else 1.5
 			await get_tree().create_timer(maxf(resta, 0.5) + 0.2).timeout
 			if is_instance_valid(self) and not vivo(): congelar_corpo()
@@ -431,6 +432,16 @@ func animar_morte() -> void:
 		t.tween_property(modelo, "rotation:x", -PI / 2, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.tween_interval(1.5)
 		t.tween_property(modelo, "position:y", -0.6, 1.2)
+
+## Levanta do chão (desmaiado na luta, acordou com 1 PV).
+func acordar() -> void:
+	atualizar_rotulo()
+	if player and player.has_animation("levantar"):
+		var dur: float = tocar_anim("levantar", 0.3)
+		await get_tree().create_timer(maxf(dur - 0.2, 0.5)).timeout
+		if is_instance_valid(self) and vivo(): tocar("parado", 0.4)
+	elif modelo:
+		modelo.rotation.x = 0.0; modelo.position.y = 0.0
 
 ## Corpo de monstro: depois de cair, o modelo vira uma malha parada na pose final (sem esqueleto e sem
 ## animação). Fica mais leve na cena e não depende mais da biblioteca de animações da criatura.

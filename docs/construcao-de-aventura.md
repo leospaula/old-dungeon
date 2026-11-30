@@ -302,6 +302,27 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
 - Encadeamento: evento `plano` com `quando: {evento: "paes"}`.
 - Testes: `secao6` (algemar, Durgo), `secao6_ideia`, `secao6_doente`.
 
+### Seção 7 — a luta na cela (30/11)
+- **Decisões do Leonardo (página de escolha):** A1 o prisioneiro luta do lado do grupo, controlado pelo
+  jogo; N1 corrigido: quem cai a 0 PV fica desacordado e acorda com 1 PV se o grupo vencer; se todos caem,
+  a aventura acaba (regra provisória até a regra opcional de ferimentos); E3 cada plano monta a luta.
+  Só **1 poção de cura** (não uma por pessoa): o Leonardo vai dar sentido à comida como cura.
+- **Luta de verdade numa cena** → passo `combate {monstros, aliados, surpresa, vitoria, derrota}`: os PdMs
+  viram monstros (moral, XP e movimento da criatura base), os aliados agem na vez do grupo; a cena fica
+  parada enquanto o jogador luta e continua pela `vitoria`.
+- **Surpresa do livro** ("só os monstros rolam 1d6; 1–2 = rodada livre dos PJs") → passo `surpresa {n}`
+  antes da luta, porque o resultado muda a cena (a isca só é algemada se a surpresa falhar); o `combate`
+  seguinte usa o resultado.
+- **Planos (E3):** algemar → ele vai até a isca, surpresa 1–3; falhou, a isca começa algemada (`algemar`;
+  a 1ª vez dela é gasta se soltando). Fingir doença → a isca deita (`pose deitado`), ele entra com 1 goblin,
+  surpresa 1–3. Emboscada → o grupo se cola na grade (`grupo encostar`), surpresa 1–2.
+- `se` compara texto (`"estado": "plano", "igual": "doente"`); `quem`/`ate` aceitam `"estado:plano_isca"`.
+- **Cuidado ao fazer surgir:** casa com prop que bloqueia (a mesa do carcereiro) prendia o goblin para
+  sempre; `surgir` agora evita casas bloqueadas.
+- Testes: `--auto-combate` joga a vez dos personagens como a de um aliado; luta com mais de 40 rodadas
+  falha na hora. `secao7` (surpresa forçada a falhar: algemado), `secao7_surpr` (forçada a dar certo).
+- Falta: som das algemas fechando (usa `correntes`), animação de algemar.
+
 ### Som das cenas (27/11)
 - Cada momento da aventura ganha som de três jeitos, nesta ordem de preferência:
   1. **automático pelo evento do jogo** (porta, grade, passo, golpe, dado, tocha): nada a escrever na cena;

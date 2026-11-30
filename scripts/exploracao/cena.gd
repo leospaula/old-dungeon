@@ -4,7 +4,8 @@ extends RefCounted
 ## clique (ou espaço) só pula a fala da vez. Cada passo é um dicionário com "faz" e os parâmetros:
 ##
 ##   surgir   {quem, pdm, area, pos}        PdM entra em cena (modelo da criatura "base" do PdM)
-##   andar    {quem, area, pos, correr, junto}   anda até a casa (a livre mais perto, se ocupada);
+##   andar    {quem, area, pos | ate, correr, junto}   anda até a casa (a livre mais perto, se ocupada) ou
+##            até o lado de alguém (ate: PdM, "agente", "estado:chave"…);
 ##                                          junto = não espera chegar
 ##   andar_grupo {quem: [ids], destinos: [{area,pos}...], correr}   anda em fila como o grupo do jogador:
 ##                                          o primeiro abre caminho, os outros seguem a casa de quem vai
@@ -32,7 +33,7 @@ extends RefCounted
 ##            se ele tirar mais, cada um fica devendo `aposta` po (aventura.estado.dividas). Pode-se parar
 ##            (roda `ao_parar`); contadas todas, roda `ao_fim`. Com `escolher_dados`, o grupo escolhe quem
 ##            pega cada dado (uma vez).
-##   pose     {quem, pose: "amarrado" | "solto" | "sentado" | "em_pe"}   mãos amarradas na frente (IK) ou
+##   pose     {quem, pose: "amarrado" | "solto" | "sentado" | "em_pe" | "deitado" | "levantar"}   mãos amarradas na frente (IK) ou
 ##            soltas; sentado no chão (o "levantar" parado no meio) ou de pé de novo
 ##   interacao {quem, cena}                 ícone de conversa em cima do PdM; um clique nele roda a cena
 ##   fim_interacao {quem}                   tira o ícone
@@ -47,6 +48,13 @@ extends RefCounted
 ##   cada_um  {cena}                        roda a cena uma vez para cada um do grupo, na ordem de marcha;
 ##            "agente" e {agente} = quem está na vez
 ##   interromper {}                         encerra o cada_um (ninguém mais tem vez)
+##   combate  {monstros: [ids], aliados: [ids], surpresa: n, vitoria: [...], derrota: [...]}   luta de verdade:
+##            os PdMs da lista viram monstros, os aliados lutam do lado do grupo (o jogo controla); só os
+##            monstros rolam surpresa (1d6 ≤ n); a cena espera a luta acabar e roda vitoria ou derrota
+##   surpresa {n}                           rola antes da luta a surpresa dos monstros (1d6 ≤ n); o combate
+##            seguinte sem "surpresa" usa esse resultado (estado.surpresa_monstros = 1/0 até a luta)
+##   algemar  {quem}                        põe algemas (mãos presas na frente); no combate, a primeira vez
+##            de quem está algemado é gasta se soltando
 ##   escolher_pj {quem, titulo, texto, chave}   o grupo escolhe um dos seus (botão com cada nome); vira
 ##            "agente" dos passos seguintes e o nome fica em aventura.estado[chave] ({estado:chave})
 ##   estado   {chave, valor | soma}         contador da aventura (aventura.estado); nos textos, {estado:chave}
@@ -170,7 +178,15 @@ func passo(p: Dictionary) -> void:
 			ex._criar_pdm(str(p.quem), str(p.get("pdm", p.quem)), _livre_perto(c, null))
 		"andar":
 			var q := quem(p); if q == null: return
-			await _andar(q, ex.aventura.cel(str(p.area), str(p.pos)), bool(p.get("correr", false)), bool(p.get("junto", false)))
+			var destino: Vector2i
+			if p.has("ate"):   # até ao lado de alguém (PdM, agente, estado:chave…)
+				var o := quem({"quem": str(p.ate)})
+				destino = _livre_perto(o.celula, q) if o else q.celula
+			else: destino = ex.aventura.cel(str(p.area), str(p.pos))
+			await _andar(q, destino, bool(p.get("correr", false)), bool(p.get("junto", false)))
+			if p.has("ate"):
+				var o2 := quem({"quem": str(p.ate)})
+				if o2: q.olhar_para(o2.global_position)
 		"andar_grupo":
 			await _andar_grupo(p)
 		"guarda":
@@ -262,6 +278,25 @@ func passo(p: Dictionary) -> void:
 			_vez = null; _parar_vez = false
 		"interromper":
 			_parar_vez = true
+		"surpresa":   # rola a surpresa dos monstros antes da luta (o resultado muda a cena): estado.surpresa_monstros
+			var r := Dados.d(6); var n := int(p.get("n", 2)); var ok := r <= n
+			ex.aventura.estado["surpresa_monstros"] = 1 if ok else 0
+			ex._registrar("Surpresa: os monstros rolam d6 = %d (surpreendidos com 1–%d) → %s" % [r, n,
+				"[color=#9ad0ff]surpreendidos: rodada livre do grupo[/color]" if ok else "atentos"])
+		"combate":
+			ativa = false   # o jogador joga a luta
+			var sur := int(p.get("surpresa", 0))
+			if not p.has("surpresa") and ex.aventura.estado.has("surpresa_monstros"):   # já rolada no passo "surpresa"
+				sur = -1 if int(ex.aventura.estado.surpresa_monstros) == 1 else 0
+				ex.aventura.estado.erase("surpresa_monstros")
+			var r: String = await ex.combate_de_cena(p.get("monstros", []), p.get("aliados", []), sur)
+			ativa = true
+			await rodar(p.get("vitoria" if r == "vitoria" else "derrota", []))
+		"algemar":
+			var q := quem(p); if q == null: return
+			Sons.tocar("correntes", q)
+			await pose(q, "amarrado")
+			q.set_meta("algemado", true)
 		"escolher_pj":
 			var q := quem(p)
 			var ops: Array = ex.vivos().map(func(h): return {"id": h.nome, "texto": h.nome, "dica": ""})
@@ -313,6 +348,11 @@ func quem(p: Dictionary) -> Node3D:
 		"mais_forte": return _mais_forte()
 		"pj": return _alvo_pj if is_instance_valid(_alvo_pj) else (_vez if is_instance_valid(_vez) else ex.agente())
 	if id.begins_with("maior:") or id.begins_with("menor:"): return _extremo(id.get_slice(":", 1), id.begins_with("maior:"))
+	if id.begins_with("estado:"):   # o personagem cujo nome está guardado no estado (ex.: estado:plano_isca)
+		var nome := str(ex.aventura.estado.get(id.trim_prefix("estado:"), ""))
+		for h in ex.vivos():
+			if h.nome == nome: return h
+		return null
 	return ex.pdms.get(id, null)
 
 const ATRIBUTOS := ["for", "int", "sab", "des", "con", "car"]
@@ -358,6 +398,14 @@ func pose(q: Node3D, nome: String) -> void:
 			await ex.get_tree().create_timer(dur * (1.0 - SENTADO_T)).timeout
 			q.player.seek(dur * SENTADO_T, true); q.player.pause()
 			q.set_meta("sentado", true)
+		"deitado":   # uma pessoa só (o "deitar" do grupo é passo grupo)
+			if not bool(q.get_meta("deitado", false)):
+				q.set_meta("deitado", true); _deitar(q)
+				await ex.get_tree().create_timer(1.4).timeout
+		"levantar":
+			if bool(q.get_meta("deitado", false)):
+				q.set_meta("deitado", false); _levantar(q)
+				await ex.get_tree().create_timer(1.6).timeout
 		"em_pe":
 			if not bool(q.get_meta("sentado", false)) or q.player == null: return
 			q.set_meta("sentado", false)
@@ -414,6 +462,7 @@ func _ponto(para, q: Node3D) -> Vector3:
 ## Casa livre mais perto de `c` (a própria, se livre), do mesmo lado das paredes.
 func _livre_perto(c: Vector2i, q: Node3D) -> Vector2i:
 	var ocup: Dictionary = ex._ocupadas_por([q] if q else [])
+	for b in ex.grade.bloqueadas: ocup[b] = true   # props que bloqueiam (mesa, pilha…): ninguém fica em cima
 	if not ocup.has(c): return c
 	var alc: Dictionary = ex.grade.alcance(c, 6.0, {}, false)
 	var melhor := c; var dist := INF
@@ -564,6 +613,30 @@ func _grupo(p: Dictionary) -> void:
 				_levantar(h)
 				await ex.get_tree().create_timer(0.2).timeout
 			await ex.get_tree().create_timer(1.8).timeout
+		"encostar":
+			# O contrário de recuar: cada um vai para perto da porta, do lado de dentro, sem tapar a passagem
+			# (as casas logo atrás da porta ficam livres). Emboscada.
+			var pt: Dictionary = ex.portas.por_id[str(p.porta)]
+			var porta := {}
+			var area: String = str(ex.grade.area_de(ex.heroi.celula))
+			for par in ex.grade.lados_da_porta(pt):
+				for c in par:
+					if str(ex.grade.area_de(c)) == area: porta[c] = true
+			var tomadas := {}
+			for h in ex.vivos():
+				var alc: Dictionary = ex.grade.alcance(h.celula, 9.0, ex._ocupadas_por([h]), false)
+				var melhor: Vector2i = h.celula; var nota := INF
+				for c in alc:
+					if porta.has(c) or tomadas.has(c) or str(ex.grade.area_de(c)) != area: continue
+					var d := 99.0
+					for x in porta: d = minf(d, Vector2(c - x).length())
+					var n := d * 10.0 + float(alc[c][0]) * 0.1
+					if n < nota: nota = n; melhor = c
+				tomadas[melhor] = true
+				if melhor != h.celula: _andar(h, melhor, false, true)
+			await ex.get_tree().create_timer(0.3).timeout
+			for h in ex.vivos():
+				if h.andando(): await h.parou
 		"recuar":
 			# Quem está encostado na porta (do lado de dentro) recua uma ou duas casas.
 			var pt: Dictionary = ex.portas.por_id[str(p.porta)]
@@ -746,7 +819,9 @@ func _condicao(p: Dictionary) -> bool:
 		if h == null: return false
 		v = int(h.ficha.p.atributos.get(str(p.atributo), 0))
 	else:
-		v = int(ex.aventura.estado.get(str(p.get("estado", "")), 0))
+		var bruto = ex.aventura.estado.get(str(p.get("estado", "")), 0)
+		if p.has("igual") and p.igual is String: return str(bruto) == str(p.igual)   # texto (ex.: plano = "doente")
+		v = int(bruto)
 	if p.has("min") and v < int(p.min): return false
 	if p.has("max") and v > int(p.max): return false
 	if p.has("igual") and v != int(p.igual): return false

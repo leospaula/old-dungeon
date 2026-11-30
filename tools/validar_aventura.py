@@ -169,6 +169,8 @@ def main():
             if p_.get("faz") == "cada_um" and p_.get("cena") not in cenas: E(o, f"cena '{p_.get('cena')}' não existe")
             if p_.get("faz") == "item": item_ok(o, p_.get("item"))
             if p_.get("faz") == "prop" and p_.get("tipo") not in props: E(o, f"prop '{p_.get('tipo')}' não existe em data/catalogos/props.json")
+            if p_.get("faz") == "combate":
+                passos_ok(f"{o}.vitoria", p_.get("vitoria", [])); passos_ok(f"{o}.derrota", p_.get("derrota", []))
             if p_.get("faz") == "se":
                 passos_ok(f"{o}.entao", p_.get("entao", [])); passos_ok(f"{o}.senao", p_.get("senao", []))
             if p_.get("faz") == "jogo_dados":
