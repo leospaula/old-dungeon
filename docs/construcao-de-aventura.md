@@ -268,9 +268,14 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
   e `vitoria-braco` da biblioteca.
 
 ### Seção 5 — os pães (30/11)
-- **Tabela de métodos do livro → escolha com teste de atributo.** Cada opção tem `teste: {atributo, min}`:
-  o botão mostra "(FOR 14+)" e, escolhida, compara com a ficha de quem age, **sem dado** (o livro dá só o
-  limite). `sucesso` e `falha` são as duas linhas da tabela.
+- **Tabela de métodos do livro → escolha com teste resistido** (regra da casa, Regras B-X §12): o limite
+  do livro ("For 14+") vira o **atributo do PdM** que resiste (`pdms.prisioneiro.atributos`), e cada opção
+  tem `teste: {atributo, contra: "prisioneiro"}`: 1d20 ≤ atributo + 10 − atributo do PdM. O botão mostra
+  "FOR 16 × 14 · 60%", o d20 rola em cima de quem tenta e o registro mostra a conta. `sucesso` e `falha`
+  são as duas linhas da tabela. Limite sem oponente (Con 12+ das migalhas): `dificuldade: 12`, mesma conta.
+- **Por que não comparar direto com a ficha:** no livro a sorte estava nos 3d6 da Seção 4; com fichas
+  prontas, comparar sem dado deixa o resultado decidido antes da escolha. Regra de leitura para o
+  gerador: **todo "Atributo N+" do texto vira teste com d20** (resistido se houver quem resista).
 - **"Cada PJ declara"** → passo `cada_um` com uma cena por pessoa (`paes-vez`), na ordem de marcha; `agente`
   e `{agente}` são quem está na vez. `interromper` encerra as vezes (a opção "todos juntos").
 - **Quantidades da história** (10 pães) → contador `estado` (`paes_prisioneiro`); `item` com `de_estado`
@@ -280,7 +285,8 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
 - **Encadear:** evento `paes` com `quando: {evento: "prisioneiro-chefe"}` e `atraso: 3`.
 - **Gancho para a seção 6:** perdeu pão → berro ("LADRÕES!"); ficou com tudo → ri alto mastigando; nos dois
   casos "o barulho ecoa pelo corredor".
-- Testes: `secao5` (todos conseguem), `secao5_todos`, `secao5_nada`; `aventura1` vai do começo até aqui.
+- Testes: `secao5` (todos conseguem), `secao5_todos`, `secao5_nada`, com `--dados=1,1,…` para forçar o
+  caminho sem depender da sorte; `aventura1` vai do começo até aqui.
 - Falta: som da cesta caindo e do berro do prisioneiro (hoje mudos); animação de agachar sobre a comida
   (hoje `ajoelhar` parado no meio).
 

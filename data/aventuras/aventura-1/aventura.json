@@ -115,7 +115,14 @@
    "pv": 6,
    "ca": 9,
    "retrato": "prisioneiro",
-   "quer": "Sair vivo, e de preferência com lucro."
+   "quer": "Sair vivo, e de preferência com lucro.",
+   "atributos": {
+    "for": 14,
+    "int": 10,
+    "sab": 12,
+    "des": 11,
+    "car": 12
+   }
   },
   "guarda": {
    "nome": "Guarda",
@@ -1294,7 +1301,7 @@
         "texto": "Lutar com ele",
         "teste": {
          "atributo": "for",
-         "min": 14
+         "contra": "prisioneiro"
         },
         "fim": true,
         "sucesso": [
@@ -1364,7 +1371,7 @@
         "texto": "Distrair com um truque",
         "teste": {
          "atributo": "int",
-         "min": 10
+         "contra": "prisioneiro"
         },
         "fim": true,
         "sucesso": [
@@ -1412,7 +1419,7 @@
         "texto": "Convencer com conversa",
         "teste": {
          "atributo": "sab",
-         "min": 12
+         "contra": "prisioneiro"
         },
         "fim": true,
         "sucesso": [
@@ -1441,7 +1448,7 @@
         "texto": "Arrancar da cesta",
         "teste": {
          "atributo": "des",
-         "min": 11
+         "contra": "prisioneiro"
         },
         "fim": true,
         "sucesso": [
@@ -1479,7 +1486,7 @@
         "texto": "Pedir com educação",
         "teste": {
          "atributo": "car",
-         "min": 12
+         "contra": "prisioneiro"
         },
         "fim": true,
         "sucesso": [
@@ -1545,13 +1552,8 @@
           "anim": "chutar-porta"
          },
          {
-          "faz": "estado",
-          "chave": "paes_prisioneiro",
-          "valor": 2
-         },
-         {
           "faz": "mensagem",
-          "texto": "Sobram dois pedaços amassados."
+          "texto": "Do que sobrou, só uns pedaços amassados escapam das botas dele."
          },
          {
           "faz": "item",
@@ -1590,8 +1592,6 @@
   "paes-migalhas-vez": [
    {
     "faz": "se",
-    "atributo": "con",
-    "min": 12,
     "entao": [
      {
       "faz": "mensagem",
@@ -1603,7 +1603,11 @@
       "faz": "mensagem",
       "texto": "{agente} olha as migalhas e não tem estômago para elas."
      }
-    ]
+    ],
+    "teste": {
+     "atributo": "con",
+     "dificuldade": 12
+    }
    }
   ]
  },

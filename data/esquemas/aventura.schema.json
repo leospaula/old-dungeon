@@ -259,6 +259,43 @@
      "retrato": {
       "type": "string",
       "description": "Id do retrato (arte/final/retratos/<id>.jpg); padrão: a base."
+     },
+     "atributos": {
+      "type": "object",
+      "description": "Atributos do PdM (for, int, sab, des, con, car) para testes resistidos: 1d20 ≤ atributo do PJ + 10 − atributo do PdM.",
+      "additionalProperties": false,
+      "properties": {
+       "for": {
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 18
+       },
+       "int": {
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 18
+       },
+       "sab": {
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 18
+       },
+       "des": {
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 18
+       },
+       "con": {
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 18
+       },
+       "car": {
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 18
+       }
+      }
      }
     }
    }

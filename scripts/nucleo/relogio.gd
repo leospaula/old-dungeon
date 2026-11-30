@@ -7,6 +7,7 @@ extends Node
 ##                    as coisas fica o mesmo, só mais rápido; dá para conferir tempos sem esperar.
 ##   --semente=42     sorteios repetíveis (dados, errantes…): o mesmo teste dá sempre o mesmo resultado.
 ##   --tempos         imprime quanto tempo de jogo levou cada cena (ver cena.gd).
+##   --dados=1,1,20   os próximos dados de regra saem nesta ordem (testes de um caminho certo).
 ##
 ## Testes rápidos (tools/testar.sh): sem janela e com --fixed-fps 60, cada quadro avança 1/60 s de
 ## jogo e o Godot roda os quadros o mais rápido que der. O tempo de jogo é o mesmo de uma partida
@@ -24,6 +25,9 @@ func _ready() -> void:
 		if a.begins_with("--semente="):   # regras (dados.gd) e o resto (global), cada um com a sua sequência
 			var n := int(a.trim_prefix("--semente=")); seed(n); load("res://scripts/regras/dados.gd").semente(n)
 		if a == "--tempos": tempos = true
+		if a.begins_with("--dados="):   # testes: os próximos dados de regra saem nesta ordem (ex.: 1,1,20)
+			var D = load("res://scripts/regras/dados.gd")
+			for x in a.trim_prefix("--dados=").split(","): D.forcados.append(int(x))
 
 func _process(delta: float) -> void:
 	_seg += delta   # delta já vem escalado pelo Engine.time_scale

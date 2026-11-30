@@ -11,6 +11,7 @@ duração das falas, dados 3D, hit-stop e sons. Nada mede tempo com `Time.get_ti
 | `--velocidade=2` | o jogo inteiro a 2× (também o áudio): o ritmo entre falas, animações e dados é o mesmo, só mais rápido |
 | `--semente=7` | sorteios repetíveis: as regras (`scripts/regras/dados.gd`) têm sorteador próprio, separado do visual |
 | `--tempos` | imprime `TEMPO cena X: N s de jogo` ao fim de cada cena |
+| `--dados=1,1,20` | os próximos dados de regra saem nesta ordem: testa um caminho certo (todos conseguem, ninguém consegue) |
 
 O tempo de jogo de uma cena é o mesmo a 1×, 2× ou 4× (diferença de ~2% pelo tamanho do quadro). Para
 conferir se uma cena ficou longa ou curta, olhe o `TEMPO` em vez de cronometrar.

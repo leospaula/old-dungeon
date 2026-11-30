@@ -43,3 +43,13 @@ static func furtividade(p: Dictionary, tabela: Dictionary) -> float:
 	if str(p.get("classe", "")) == "ladrao" and p.has("habilidades_ladrao"):
 		chance = maxf(chance, float(p.habilidades_ladrao.silencio) / 100.0)
 	return chance
+
+## Teste de atributo da casa (decidido pelo Leonardo em 30/11): rola 1d20 e consegue com resultado igual ou
+## menor que `atributo + (10 - oposto)`. `oposto` é o atributo de quem resiste (teste resistido) ou uma
+## dificuldade fixa (o limite de uma tabela do livro: "FOR 14+" = dificuldade 14). Iguais dão 50%; cada
+## ponto de diferença vale 5%; sempre entre 5% e 95% (alvo de 1 a 19).
+static func alvo_teste(atributo: int, oposto: int) -> int:
+	return clampi(atributo + 10 - oposto, 1, 19)
+
+static func chance_teste(atributo: int, oposto: int) -> int:   # em %
+	return alvo_teste(atributo, oposto) * 5

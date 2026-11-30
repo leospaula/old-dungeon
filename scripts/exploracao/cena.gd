@@ -48,11 +48,15 @@ extends RefCounted
 ##            "agente" e {agente} = quem está na vez
 ##   interromper {}                         encerra o cada_um (ninguém mais tem vez)
 ##   estado   {chave, valor | soma}         contador da aventura (aventura.estado); nos textos, {estado:chave}
-##   se       {estado: chave, min|max|igual: n} ou {atributo: "con", min: n, quem}, entao, senao
+##   se       {estado: chave, min|max|igual: n}, {atributo: "con", min: n, quem} (só compara) ou
+##            {teste: {atributo, contra | dificuldade}} (rola), entao, senao
 ##   item     {quem, item, qtd, de_estado}   dá o item (data/catalogos/itens.json) a alguém do grupo; com
 ##            de_estado, tira do contador e não dá mais do que ele tem
-##   Opção de escolha com "teste": {atributo, min}: o botão mostra "(FOR 14+)"; escolhida, compara com a
-##            ficha de quem age (sem dado, como no livro) e roda "sucesso" ou "falha" (e depois "faz")
+##   Opção de escolha com "teste": {atributo, contra: id do PdM | dificuldade: n}: teste da casa (Regras.
+##            alvo_teste): 1d20 ≤ atributo + 10 − oposto. "contra" usa o atributo do PdM (aventura.json pdms
+##            → atributos), teste resistido; "dificuldade" é o limite de uma tabela do livro ("FOR 14+" = 14).
+##            O botão mostra os dois valores e a chance; escolhida, rola o d20 em cima de quem age e roda
+##            "sucesso" ou "falha" (e depois "faz")
 ## "quem" é o id de um PdM da cena, "agente" (quem age no grupo), "mais_forte" (maior FOR) ou
 ## "maior:<atributo>" / "menor:<atributo>" (for, int, sab, des, con, car): quem do grupo tem o maior ou o
 ## menor valor. Nos textos, {agente}, {mais_forte}, {maior:int}, {menor:for}… viram o nome; {pdm:id} o
@@ -67,6 +71,7 @@ const ICONE_FALAR := "res://arte/final/interface/icones/falar.png"
 const VEL_CENA := 0.72        # ritmo de quem anda numa cena (mais calmo que o do jogador)
 const VEL_CENA_CORRER := 1.3
 const Sistema = preload("res://scripts/regras/sistema.gd")
+const Regras = preload("res://scripts/regras/regras.gd")
 
 var ex: Node
 var ativa := false
@@ -260,7 +265,8 @@ func passo(p: Dictionary) -> void:
 			if p.has("valor"): est[str(p.chave)] = int(p.valor) if (p.valor is float or p.valor is int) else p.valor   # JSON traz número como float
 			else: est[str(p.chave)] = int(est.get(str(p.chave), 0)) + int(p.get("soma", 0))
 		"se":
-			await rodar(p.get("entao", []) if _condicao(p) else p.get("senao", []))
+			var ok: bool = (await _teste(p.teste)) if p.has("teste") else _condicao(p)
+			await rodar(p.get("entao", []) if ok else p.get("senao", []))
 		"item":
 			var h := quem(p); if h == null or h.ficha == null: return
 			var n := int(p.get("qtd", 1))
@@ -658,7 +664,7 @@ func _escolha(p: Dictionary) -> void:
 		for o in p.get("opcoes", []):
 			if so_fim and not bool(o.get("fim", false)): continue
 			var rot := _trocar(str(o.texto))
-			if o.has("teste"): rot += " (%s %d+)" % [str(o.teste.atributo).to_upper(), int(o.teste.min)]
+			if o.has("teste"): rot += " (%s)" % _rotulo_teste(o.teste)
 			ops.append({"id": str(o.id), "texto": rot, "dica": _trocar(str(o.get("dica", "")))})
 		var texto := _trocar(str(p.get("texto_depois" if sem_fim > 0 and p.has("texto_depois") else "texto", "")))
 		var id: String
@@ -676,7 +682,7 @@ func _escolha(p: Dictionary) -> void:
 			if str(x.id) == id: o = x
 		ex._diario("evento", "Escolha: %s" % _trocar(str(o.get("texto", id))))
 		_alvo_pj = null
-		if o.has("teste"): await rodar(o.get("sucesso", []) if _teste(o.teste) else o.get("falha", []))
+		if o.has("teste"): await rodar(o.get("sucesso", []) if (await _teste(o.teste)) else o.get("falha", []))
 		await rodar(o.get("faz", []))
 		if bool(o.get("fim", false)): return
 		sem_fim += 1
@@ -684,13 +690,36 @@ func _escolha(p: Dictionary) -> void:
 			await rodar(p.get("ao_limite", []))
 			so_fim = true
 
-## Teste de atributo sem dado (como nas tabelas do livro): o valor da ficha de quem age contra o mínimo.
-func _teste(t: Dictionary) -> bool:
+## Valores de um teste: [quem age, atributo dele, valor oposto, de onde vem o oposto].
+func _valores_teste(t: Dictionary) -> Array:
 	var h := quem({"quem": str(t.get("quem", "agente"))})
+	var atr := str(t.atributo)
+	var v := int(h.ficha.p.atributos.get(atr, 0)) if h else 0
+	var oposto := int(t.get("dificuldade", t.get("min", 10))); var de := "dificuldade"
+	if t.has("contra"):
+		var pd: Dictionary = ex.aventura.d.get("pdms", {}).get(str(t.contra), {})
+		oposto = int(pd.get("atributos", {}).get(atr, 10)); de = str(pd.get("nome", t.contra))
+	return [h, v, oposto, de]
+
+## "FOR 16 × 14 · 60%" (quem está na vez contra o oposto).
+func _rotulo_teste(t: Dictionary) -> String:
+	var x := _valores_teste(t)
+	return "%s %d × %d · %d%%" % [str(t.atributo).to_upper(), x[1], x[2], Regras.chance_teste(x[1], x[2])]
+
+## Teste da casa (Regras.alvo_teste): 1d20 ≤ atributo + 10 − oposto, com o d20 rolando em cima de quem age.
+func _teste(t: Dictionary) -> bool:
+	var x := _valores_teste(t)
+	var h: Node3D = x[0]
 	if h == null: return false
-	var atr := str(t.atributo); var v := int(h.ficha.p.atributos.get(atr, 0)); var mn := int(t.min)
-	var ok := v >= mn
-	ex._registrar("[i](%s: %s %d, precisa %d+ → %s)[/i]" % [h.nome, atr.to_upper(), v, mn, "consegue" if ok else "não consegue"])
+	var atr := str(t.atributo).to_upper()
+	var alvo := Regras.alvo_teste(x[1], x[2])
+	var r := Dados.d(20)
+	var ok := r <= alvo
+	Efeitos.dado(h, r, ok, 0.7, 20)
+	await ex.get_tree().create_timer(1.3).timeout
+	var contra := "contra dificuldade %d" % x[2] if str(x[3]) == "dificuldade" else "contra %s %d de %s" % [atr, x[2], x[3]]
+	ex._registrar("[i](%s: %s %d %s → precisa %d ou menos no d20 (%d%%); tirou %d → %s)[/i]" % [
+		h.nome, atr, x[1], contra, alvo, alvo * 5, r, "consegue" if ok else "não consegue"])
 	return ok
 
 func _condicao(p: Dictionary) -> bool:
