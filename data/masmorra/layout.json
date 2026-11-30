@@ -693,7 +693,7 @@
    "para": "24p",
    "orient": "v",
    "x": 12,
-   "y": 0,
+   "y": 1,
    "largura": 2,
    "tipo": "dupla"
   },
@@ -722,7 +722,7 @@
    "de": "27",
    "para": "28",
    "orient": "h",
-   "x": 48,
+   "x": 47,
    "y": 5,
    "largura": 1,
    "tipo": "porta"
@@ -753,7 +753,7 @@
    "para": "12",
    "orient": "v",
    "x": 34,
-   "y": 9,
+   "y": 10,
    "largura": 1,
    "tipo": "porta"
   },
@@ -763,7 +763,7 @@
    "para": "13",
    "orient": "v",
    "x": 34,
-   "y": 13,
+   "y": 14,
    "largura": 1,
    "tipo": "porta"
   },
@@ -772,7 +772,7 @@
    "de": "12",
    "para": "13",
    "orient": "h",
-   "x": 42,
+   "x": 41,
    "y": 13,
    "largura": 1,
    "tipo": "porta"
@@ -803,7 +803,7 @@
    "para": "7",
    "orient": "v",
    "x": 43,
-   "y": 18,
+   "y": 17,
    "largura": 1,
    "tipo": "porta"
   },
@@ -823,7 +823,7 @@
    "para": "4",
    "orient": "v",
    "x": 36,
-   "y": 19,
+   "y": 20,
    "largura": 1,
    "tipo": "porta"
   },
@@ -863,7 +863,7 @@
    "para": "4",
    "orient": "v",
    "x": 36,
-   "y": 21,
+   "y": 22,
    "largura": 1,
    "tipo": "porta"
   },
@@ -952,7 +952,7 @@
    "de": "16",
    "para": "17",
    "orient": "h",
-   "x": 21,
+   "x": 20,
    "y": 27,
    "largura": 1,
    "tipo": "porta"

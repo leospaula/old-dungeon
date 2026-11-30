@@ -27,15 +27,30 @@ void fragment() {
 	vec3 tx = texture(rocha_tex, w.zy / escala).rgb, ty = texture(rocha_tex, w.xz / escala).rgb, tz = texture(rocha_tex, w.xy / escala).rgb;
 	vec3 t = tx * pesos.x + ty * pesos.y + tz * pesos.z;
 	float l = dot(t, vec3(0.3, 0.59, 0.11));
-	vec3 c = COLOR.rgb * vec3(1.08, 1.02, 0.9) * clamp(0.75 + (l - 0.16) * 2.4, 0.45, 1.25) * 0.92;   // tom da pedra × relevo
-	c *= mix(1.0, mix(0.55, 1.05, smoothstep(0.3, 0.7, _fbm(w * 0.8))), velhice);
-	float fenda = 1.0 - smoothstep(0.12, 0.3, l);                         // fendas escuras pegam limo
-	float limo = clamp(fenda * smoothstep(0.4, 0.65, _fbm(w * 2.5 + 5.0)) * 1.4 + smoothstep(0.9, 0.0, w.y) * 0.5 * _fbm(w * 3.0), 0.0, 1.0);
-	c = mix(c, cor_limo * (0.8 + 0.6 * _r3(w * 13.0)), limo * velhice);
+	// Tom puxado para o das paredes (arenito marrom), para o arco parecer da mesma masmorra (30/11).
+	vec3 c = COLOR.rgb * vec3(0.54, 0.4, 0.29) * clamp(1.0 + (l - 0.027) * 16.0, 0.35, 1.8);   // l: luminância linear (mediana 0.027)
+	c *= vec3(0.9, 0.93, 1.0);
+	// Mesmo envelhecimento das paredes (pedra_luz): manchas grandes, escorridos, limo úmido perto do chão.
+	float relevo = 0.0;
+	if (velhice > 0.0) {
+		// As pedras do arco não têm as manchas da textura das paredes: envelhecem um pouco mais forte.
+		float vel = min(velhice * 1.5, 1.0);
+		c *= mix(1.0, mix(0.3, 1.1, smoothstep(0.3, 0.7, _fbm(w * 0.45))), vel);
+		c *= mix(1.0, mix(0.45, 1.05, smoothstep(0.25, 0.6, _fbm(w * 3.1 + 11.0))), vel);   // fuligem em manchas menores
+		float escorre = _fbm(vec3(w.x * 5.0, w.y * 0.35, w.z * 5.0));
+		float faixa = smoothstep(0.55, 0.8, escorre) * smoothstep(3.0, 1.6, w.y) * smoothstep(0.0, 0.6, w.y);
+		c *= 1.0 - 0.55 * faixa * vel;
+		float umido = smoothstep(1.4, 0.1, w.y) + smoothstep(0.58, 0.72, _fbm(w * 0.9 + 7.0)) * 0.7;
+		float fenda = 1.0 - smoothstep(0.004, 0.015, l);                    // fendas escuras pegam mais limo
+		float limo = clamp(umido * (0.6 + fenda) * smoothstep(0.35, 0.6, _fbm(w * 2.2 + 3.0)) * 1.6, 0.0, 1.0);
+		c = mix(c, cor_limo * (0.8 + 0.7 * _r3(w * 11.0)), limo * 0.9 * vel);
+		relevo = (_fbm(w * 1.7) - 0.5) * vel;
+	}
+	c *= mix(0.6, 1.0, smoothstep(0.0, 1.0, w.y));                    // sombra de contato na base
 	float v = nevoa(w, n);
 	ALBEDO = lembranca(c, v);
 	NORMAL_MAP = texture(rocha_normal, abs(n.x) > 0.5 ? w.zy / escala : (abs(n.z) > 0.5 ? w.xy / escala : w.xz / escala)).rgb;
-	NORMAL_MAP_DEPTH = 1.2;
-	ROUGHNESS = 0.9;
+	NORMAL_MAP_DEPTH = 1.2 * (1.0 + abs(relevo) * 1.6);
+	ROUGHNESS = 0.92 - 0.25 * velhice * smoothstep(1.2, 0.0, w.y);
 	SPECULAR = 0.45 * smoothstep(0.08, 0.43, v);
 }

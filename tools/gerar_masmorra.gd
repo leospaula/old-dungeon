@@ -299,6 +299,10 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 	if n > 1: estilo = "PD1"
 	no.set_meta("arco_mola", mola); no.set_meta("arco_cy", cy); no.set_meta("arco_r", r); no.set_meta("arco_estilo", estilo)
 	var grosso := estilo == "PS2"
+	# Ponta encostada numa parede ou rocha perpendicular (porta no canto que não dá para mover): as pedras
+	# desse lado ficam dentro da espessura da parede, sem atravessar para o outro lado.
+	var preso := {-1.0: _encostada(pt, 0), 1.0: _encostada(pt, n)}
+	var lim := vao + ESP - 0.03
 	var st := _St.new()
 	var P := func(u: float, h: float) -> Vector3: return base + u_dir * (meia + u) + Vector3(0, h, 0)
 	var cor_pedra := func() -> Color:
@@ -319,6 +323,8 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 		var j := 0.05 if grosso else 0.02
 		var ro0 := r + t + rr.randf_range(-j, j); var ro1 := r + t + rr.randf_range(-j, j)
 		var dirb0 := Vector2(cos(b0), sin(b0)); var dirb1 := Vector2(cos(b1), sin(b1))
+		if absf(dirb0.x) > 0.01 and preso[signf(dirb0.x)]: ro0 = minf(ro0, lim / absf(dirb0.x))
+		if absf(dirb1.x) > 0.01 and preso[signf(dirb1.x)]: ro1 = minf(ro1, lim / absf(dirb1.x))
 		var f := [P.call(dirb0.x * r, cy + dirb0.y * r), P.call(dirb1.x * r, cy + dirb1.y * r),
 			P.call(dirb1.x * ro1, cy + dirb1.y * ro1), P.call(dirb0.x * ro0, cy + dirb0.y * ro0)]
 		var sai := (0.07 if grosso else 0.045) + rr.randf_range(0.0, 0.025) + (0.02 if chave else 0.0)
@@ -331,7 +337,8 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 			var alt := minf(rr.randf_range(0.36, 0.5) if grosso else rr.randf_range(0.32, 0.42), mola_lado - h)
 			var larg := (0.46 if k % 2 == 0 else 0.26) if grosso else (0.34 if k % 2 == 0 else 0.24)
 			larg += rr.randf_range(-0.03, 0.03)
-			var u_in: float = lado * vao; var u_out: float = lado * (vao + larg)
+			if preso[lado]: larg = minf(larg, lim - vao)
+			var u_in: float = lado * (vao - (0.01 if preso[lado] else 0.0)); var u_out: float = lado * (vao + larg)
 			var f := [P.call(u_in, h + 0.012), P.call(u_out, h + 0.012), P.call(u_out, h + alt - 0.012), P.call(u_in, h + alt - 0.012)]
 			var sai := (0.06 if grosso else 0.04) + rr.randf_range(0.0, 0.02)
 			st.prisma(f, nrm, ESP + sai * 2.0, cor_pedra.call())
@@ -349,6 +356,22 @@ func _arco(pt: Dictionary, no: Node3D, paredes: Dictionary) -> void:
 		var q0 := base + u_dir * (meia + u0) - nrm * ESP * 0.5 + Vector3(0, y0, 0)
 		var q1 := base + u_dir * (meia + u1) + nrm * ESP * 0.5 + Vector3(0, ALT, 0)
 		_bloco(paredes, int(pt.x), int(pt.y)).caixa(Vector3(minf(q0.x, q1.x), q0.y, minf(q0.z, q1.z)), Vector3(maxf(q0.x, q1.x), q1.y, maxf(q0.z, q1.z)), COR_PAREDE)
+
+## A ponta `k` (0 = começo, largura = fim) da porta encosta em parede, porta ou rocha perpendicular?
+func _encostada(pt: Dictionary, k: int) -> bool:
+	var x := int(pt.x); var y := int(pt.y)
+	for lado in [-1, 0]:
+		var a: String; var b: String; var eixo: String
+		if str(pt.orient) == "v":
+			eixo = "h"; a = _id(x + lado, y + k - 1); b = _id(x + lado, y + k)
+		else:
+			eixo = "v"; a = _id(x + k - 1, y + lado); b = _id(x + k, y + lado)
+		if a == b: continue
+		if a == "" or b == "": return true
+		var ab := _par(a, b)
+		if abertas.has(ab) and (abertas[ab] as String).contains(eixo): continue
+		return true
+	return false
 
 func _instanciar(raiz: Node3D, nome: String, st: _St, brilho: bool) -> void:
 	if st.vazio(): return
