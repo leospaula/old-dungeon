@@ -1686,9 +1686,22 @@ func _usar_item(h: Node3D, item) -> void:
 			elif not h.tocha_acesa: _alternar_tocha(h); return
 		"rações":
 			if h.ficha.gastar("rações"): _registrar("%s come uma ração (restam %d)." % [h.nome, h.ficha.contar("rações")])
+		"poção de cura":
+			if h.ficha.gastar("poção de cura"): await beber_pocao(h, str(inf.get("cura", "1d6+1")))
 		_:
 			_registrar("[i]%s: o uso deste item entra com as habilidades.[/i]" % inf.nome)
 	_ficha_mudou(h)
+
+## Bebe uma poção de cura (o item já saiu da ficha): anima, toca o som e cura `cura` PV (sem passar do máximo).
+func beber_pocao(h: Node3D, cura := "1d6+1") -> void:
+	Sons.tocar("pocao_beber", h)
+	if h.player and h.player.has_animation("beber"): h.tocar_anim("beber", 0.2)
+	await get_tree().create_timer(1.2).timeout
+	var antes: int = h.pv
+	h.pv = mini(maxi(h.pv, 0) + Dados.rolar(cura), h.pv_max)
+	_registrar("%s bebe uma poção de cura: +%d PV (%d/%d)." % [h.nome, h.pv - maxi(antes, 0), h.pv, h.pv_max])
+	if h.has_method("atualizar_rotulo"): h.atualizar_rotulo()
+	hud_ui.refazer()
 
 func _abrir_ficha(h: Node3D) -> void:
 	if livro.visible: livro.fechar(); return
