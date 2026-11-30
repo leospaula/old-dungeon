@@ -1137,6 +1137,474 @@
      }
     ]
    }
+  ],
+  "paes": [
+   {
+    "faz": "mensagem",
+    "texto": "Passos de bota outra vez. O hobgoblin volta, com uma cesta debaixo do braço."
+   },
+   {
+    "faz": "som",
+    "som": "passo_bota",
+    "volume": -4
+   },
+   {
+    "faz": "camera",
+    "area": "2",
+    "pos": "C2",
+    "dx": -0.75,
+    "dz": 1.2,
+    "distancia": 10.0,
+    "inclinacao": 68.0,
+    "guinada": -200.0
+   },
+   {
+    "faz": "andar",
+    "quem": "carcereiro",
+    "area": "2",
+    "pos": "C2"
+   },
+   {
+    "faz": "olhar",
+    "quem": "carcereiro",
+    "para": "grupo"
+   },
+   {
+    "faz": "fala",
+    "quem": "carcereiro",
+    "texto": "Comida. A última de vocês por um bom tempo. Aproveitem."
+   },
+   {
+    "faz": "prop",
+    "tipo": "cesta-paes",
+    "area": "1",
+    "pos": "B2",
+    "de": "carcereiro"
+   },
+   {
+    "faz": "mensagem",
+    "texto": "A cesta cai no chão da cela. Dez pãezinhos rolam lá dentro."
+   },
+   {
+    "faz": "estado",
+    "chave": "paes_prisioneiro",
+    "valor": 10
+   },
+   {
+    "faz": "andar",
+    "quem": "carcereiro",
+    "area": "4",
+    "pos": "B4",
+    "junto": true
+   },
+   {
+    "faz": "pose",
+    "quem": "prisioneiro",
+    "pose": "em_pe"
+   },
+   {
+    "faz": "andar",
+    "quem": "prisioneiro",
+    "area": "1",
+    "pos": "B2",
+    "correr": true
+   },
+   {
+    "faz": "anim",
+    "quem": "prisioneiro",
+    "anim": "ajoelhar",
+    "ate": 0.8
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "PRA TRÁS! Esses pães são meus! Quem chegar perto apanha!",
+    "muda": true
+   },
+   {
+    "faz": "cada_um",
+    "cena": "paes-vez"
+   },
+   {
+    "faz": "se",
+    "estado": "paes_migalhas",
+    "min": 1,
+    "entao": [
+     {
+      "faz": "cada_um",
+      "cena": "paes-migalhas-vez"
+     }
+    ]
+   },
+   {
+    "faz": "olhar",
+    "quem": "prisioneiro",
+    "para": "grupo"
+   },
+   {
+    "faz": "se",
+    "estado": "paes_prisioneiro",
+    "max": 9,
+    "entao": [
+     {
+      "faz": "fala",
+      "quem": "prisioneiro",
+      "texto": "LADRÕES! Me devolvam isso! Guardaaa!",
+      "muda": true
+     },
+     {
+      "faz": "mensagem",
+      "texto": "O berro ecoa pelo corredor."
+     }
+    ],
+    "senao": [
+     {
+      "faz": "fala",
+      "quem": "prisioneiro",
+      "texto": "Hah! Tudo meu. Quem manda aqui come primeiro.",
+      "voz": "riso"
+     },
+     {
+      "faz": "mensagem",
+      "texto": "Ele mastiga de boca aberta e ri alto de vocês. O barulho ecoa pelo corredor."
+     }
+    ]
+   }
+  ],
+  "paes-vez": [
+   {
+    "faz": "se",
+    "estado": "paes_prisioneiro",
+    "max": 0,
+    "entao": [
+     {
+      "faz": "mensagem",
+      "texto": "Não sobrou pão na cesta para {agente}."
+     }
+    ],
+    "senao": [
+     {
+      "faz": "escolha",
+      "quem": "prisioneiro",
+      "titulo": "Os pães",
+      "texto": "Vez de {agente}. O prisioneiro está agachado sobre a cesta, com {estado:paes_prisioneiro} pães. Como {agente} tenta conseguir comida?",
+      "opcoes": [
+       {
+        "id": "lutar",
+        "texto": "Lutar com ele",
+        "teste": {
+         "atributo": "for",
+         "min": 14
+        },
+        "fim": true,
+        "sucesso": [
+         {
+          "faz": "pj",
+          "quem": "agente",
+          "ir": "pdm:prisioneiro"
+         },
+         {
+          "faz": "anim",
+          "quem": "agente",
+          "anim": "golpe"
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "levar-golpe"
+         },
+         {
+          "faz": "mensagem",
+          "texto": "{agente} afasta o prisioneiro no braço e pega pão da cesta."
+         },
+         {
+          "faz": "item",
+          "quem": "agente",
+          "item": "pão",
+          "qtd": 2,
+          "de_estado": "paes_prisioneiro"
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "ajoelhar",
+          "ate": 0.8
+         }
+        ],
+        "falha": [
+         {
+          "faz": "pj",
+          "quem": "agente",
+          "ir": "pdm:prisioneiro"
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "golpe"
+         },
+         {
+          "faz": "anim",
+          "quem": "agente",
+          "anim": "levar-golpe"
+         },
+         {
+          "faz": "mensagem",
+          "texto": "O prisioneiro empurra {agente} para longe da cesta."
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "ajoelhar",
+          "ate": 0.8
+         }
+        ]
+       },
+       {
+        "id": "truque",
+        "texto": "Distrair com um truque",
+        "teste": {
+         "atributo": "int",
+         "min": 10
+        },
+        "fim": true,
+        "sucesso": [
+         {
+          "faz": "mensagem",
+          "texto": "{agente} aponta para a grade: — Olha o hobgoblin aí!"
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "levar-golpe"
+         },
+         {
+          "faz": "item",
+          "quem": "agente",
+          "item": "pão",
+          "qtd": 3,
+          "de_estado": "paes_prisioneiro"
+         },
+         {
+          "faz": "mensagem",
+          "texto": "O prisioneiro se vira, tropeça e cai sentado. {agente} aproveita."
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "ajoelhar",
+          "ate": 0.8
+         }
+        ],
+        "falha": [
+         {
+          "faz": "mensagem",
+          "texto": "{agente} tenta distraí-lo, mas ele nem levanta a cabeça."
+         },
+         {
+          "faz": "fala",
+          "quem": "prisioneiro",
+          "texto": "Acha que eu nasci ontem?"
+         }
+        ]
+       },
+       {
+        "id": "persuadir",
+        "texto": "Convencer com conversa",
+        "teste": {
+         "atributo": "sab",
+         "min": 12
+        },
+        "fim": true,
+        "sucesso": [
+         {
+          "faz": "fala",
+          "quem": "prisioneiro",
+          "texto": "Tá, tá. Toma dois e cala a boca."
+         },
+         {
+          "faz": "item",
+          "quem": "agente",
+          "item": "pão",
+          "qtd": 2,
+          "de_estado": "paes_prisioneiro"
+         }
+        ],
+        "falha": [
+         {
+          "faz": "mensagem",
+          "texto": "O prisioneiro finge que não ouviu {agente}."
+         }
+        ]
+       },
+       {
+        "id": "arrancar",
+        "texto": "Arrancar da cesta",
+        "teste": {
+         "atributo": "des",
+         "min": 11
+        },
+        "fim": true,
+        "sucesso": [
+         {
+          "faz": "pj",
+          "quem": "agente",
+          "ir": "pdm:prisioneiro"
+         },
+         {
+          "faz": "mensagem",
+          "texto": "{agente} enfia a mão na cesta e sai com pão antes que ele perceba."
+         },
+         {
+          "faz": "item",
+          "quem": "agente",
+          "item": "pão",
+          "qtd": 2,
+          "de_estado": "paes_prisioneiro"
+         }
+        ],
+        "falha": [
+         {
+          "faz": "pj",
+          "quem": "agente",
+          "ir": "pdm:prisioneiro"
+         },
+         {
+          "faz": "mensagem",
+          "texto": "O prisioneiro puxa a cesta antes que {agente} alcance."
+         }
+        ]
+       },
+       {
+        "id": "pedir",
+        "texto": "Pedir com educação",
+        "teste": {
+         "atributo": "car",
+         "min": 12
+        },
+        "fim": true,
+        "sucesso": [
+         {
+          "faz": "fala",
+          "quem": "prisioneiro",
+          "texto": "Hm. Toma um. Mas fica me devendo."
+         },
+         {
+          "faz": "item",
+          "quem": "agente",
+          "item": "pão",
+          "qtd": 1,
+          "de_estado": "paes_prisioneiro"
+         }
+        ],
+        "falha": [
+         {
+          "faz": "pj",
+          "quem": "agente",
+          "ir": "pdm:prisioneiro"
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "golpe"
+         },
+         {
+          "faz": "anim",
+          "quem": "agente",
+          "anim": "levar-golpe"
+         },
+         {
+          "faz": "mensagem",
+          "texto": "Ele empurra {agente} sem nem olhar."
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "ajoelhar",
+          "ate": 0.8
+         }
+        ]
+       },
+       {
+        "id": "todos",
+        "texto": "Todos juntos para cima dele",
+        "dica": "Ninguém mais tem vez depois disso.",
+        "fim": true,
+        "faz": [
+         {
+          "faz": "mensagem",
+          "texto": "Todos avançam de uma vez. O prisioneiro pula de pé e pisa nos pães para ninguém levar."
+         },
+         {
+          "faz": "pose",
+          "quem": "prisioneiro",
+          "pose": "em_pe"
+         },
+         {
+          "faz": "anim",
+          "quem": "prisioneiro",
+          "anim": "chutar-porta"
+         },
+         {
+          "faz": "estado",
+          "chave": "paes_prisioneiro",
+          "valor": 2
+         },
+         {
+          "faz": "mensagem",
+          "texto": "Sobram dois pedaços amassados."
+         },
+         {
+          "faz": "item",
+          "quem": "agente",
+          "item": "pão",
+          "qtd": 1,
+          "de_estado": "paes_prisioneiro"
+         },
+         {
+          "faz": "item",
+          "quem": "maior:des",
+          "item": "pão",
+          "qtd": 1,
+          "de_estado": "paes_prisioneiro"
+         },
+         {
+          "faz": "estado",
+          "chave": "paes_prisioneiro",
+          "valor": 0
+         },
+         {
+          "faz": "estado",
+          "chave": "paes_migalhas",
+          "valor": 1
+         },
+         {
+          "faz": "interromper"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "paes-migalhas-vez": [
+   {
+    "faz": "se",
+    "atributo": "con",
+    "min": 12,
+    "entao": [
+     {
+      "faz": "mensagem",
+      "texto": "{agente} cata migalhas do chão e engana a fome."
+     }
+    ],
+    "senao": [
+     {
+      "faz": "mensagem",
+      "texto": "{agente} olha as migalhas e não tem estômago para elas."
+     }
+    ]
+   }
   ]
  },
  "eventos": [
@@ -1168,6 +1636,18 @@
    "faz": [
     {
      "cena": "prisioneiro-chefe"
+    }
+   ]
+  },
+  {
+   "id": "paes",
+   "quando": {
+    "evento": "prisioneiro-chefe"
+   },
+   "atraso": 3.0,
+   "faz": [
+    {
+     "cena": "paes"
     }
    ]
   }
@@ -1250,6 +1730,38 @@
     }
    ],
    "evento": "prisioneiro-chefe",
+   "atraso": 1.0
+  },
+  {
+   "id": "5",
+   "nome": "Os pães",
+   "eventos_feitos": [
+    "carcereiro-chega",
+    "prisioneiro-dados",
+    "prisioneiro-chefe"
+   ],
+   "preparar": [
+    {
+     "faz": "surgir",
+     "quem": "prisioneiro",
+     "pdm": "prisioneiro",
+     "area": "1",
+     "pos": "C2"
+    },
+    {
+     "faz": "olhar",
+     "quem": "prisioneiro",
+     "para": "grupo"
+    },
+    {
+     "faz": "surgir",
+     "quem": "carcereiro",
+     "pdm": "carcereiro",
+     "area": "4",
+     "pos": "B4"
+    }
+   ],
+   "evento": "paes",
    "atraso": 1.0
   }
  ]

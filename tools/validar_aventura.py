@@ -162,9 +162,15 @@ def main():
             if p_.get("faz") == "cena" and p_.get("id") not in cenas: E(o, f"cena '{p_.get('id')}' não existe")
             if p_.get("faz") == "som" and p_.get("som") not in SONS: E(o, f"som '{p_.get('som')}' não existe em data/sons.json")
             if p_.get("faz") == "escolha":
-                for k, op in enumerate(p_.get("opcoes", [])): passos_ok(f"{o}.opcoes[{k}]", op.get("faz", []))
+                for k, op in enumerate(p_.get("opcoes", [])):
+                    for ramo in ("faz", "sucesso", "falha"): passos_ok(f"{o}.opcoes[{k}].{ramo}", op.get(ramo, []))
                 passos_ok(f"{o}.ao_limite", p_.get("ao_limite", []))
             if p_.get("faz") == "evento" and p_.get("id") not in eventos: E(o, f"evento '{p_.get('id')}' não existe")
+            if p_.get("faz") == "cada_um" and p_.get("cena") not in cenas: E(o, f"cena '{p_.get('cena')}' não existe")
+            if p_.get("faz") == "item": item_ok(o, p_.get("item"))
+            if p_.get("faz") == "prop" and p_.get("tipo") not in props: E(o, f"prop '{p_.get('tipo')}' não existe em data/catalogos/props.json")
+            if p_.get("faz") == "se":
+                passos_ok(f"{o}.entao", p_.get("entao", [])); passos_ok(f"{o}.senao", p_.get("senao", []))
             if p_.get("faz") == "jogo_dados":
                 passos_ok(f"{o}.ao_parar", p_.get("ao_parar", [])); passos_ok(f"{o}.ao_fim", p_.get("ao_fim", []))
     for cid, passos in cenas.items(): passos_ok(f"cenas.{cid}", passos)

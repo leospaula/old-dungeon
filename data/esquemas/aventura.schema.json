@@ -915,7 +915,13 @@
       "fim_interacao",
       "som",
       "evento",
-      "atributos"
+      "atributos",
+      "prop",
+      "cada_um",
+      "interromper",
+      "estado",
+      "se",
+      "item"
      ]
     },
     "quem": {

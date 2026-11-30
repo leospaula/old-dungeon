@@ -161,6 +161,21 @@ func contar(item_id: String) -> int:
 		if it != null and it.id == item_id: n += int(it.qtd)
 	return n
 
+## Recebe `qtd` de um item: completa as pilhas que já estão na mochila e abre novas (pilha do catálogo).
+## Sem espaço, o resto fica de fora; devolve quanto entrou.
+func receber(item_id: String, qtd: int) -> int:
+	var pilha := maxi(int(info({"id": item_id, "qtd": 1}).get("pilha", 1)), 1)
+	var falta := qtd
+	for it in mochila:
+		if falta <= 0: break
+		if it.id == item_id and int(it.qtd) < pilha:
+			var n := mini(pilha - int(it.qtd), falta); it.qtd += n; falta -= n
+	while falta > 0:
+		var novo := {"id": item_id, "qtd": mini(pilha, falta)}
+		if not cabe_na_mochila(novo): break
+		mochila.append(novo); falta -= int(novo.qtd)
+	return qtd - falta
+
 ## Tira 1 unidade de um item (do cinto primeiro). Devolve false se não tinha.
 func gastar(item_id: String) -> bool:
 	for i in cinto.size():

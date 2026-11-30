@@ -42,6 +42,17 @@ extends RefCounted
 ##            a cena atual terminar (é assim que uma seção passa para a próxima)
 ##   atributos {texto}                      registra os seis atributos de cada um do grupo (Seção 4 da
 ##            aventura 1: o jogo não rola 3d6, valem as fichas prontas)
+##   prop     {tipo, area, pos, de}         põe um prop (data/catalogos/props.json) na casa; com "de" (quem),
+##            ele joga: anima o arremesso e o prop voa em arco da mão até a casa
+##   cada_um  {cena}                        roda a cena uma vez para cada um do grupo, na ordem de marcha;
+##            "agente" e {agente} = quem está na vez
+##   interromper {}                         encerra o cada_um (ninguém mais tem vez)
+##   estado   {chave, valor | soma}         contador da aventura (aventura.estado); nos textos, {estado:chave}
+##   se       {estado: chave, min|max|igual: n} ou {atributo: "con", min: n, quem}, entao, senao
+##   item     {quem, item, qtd, de_estado}   dá o item (data/catalogos/itens.json) a alguém do grupo; com
+##            de_estado, tira do contador e não dá mais do que ele tem
+##   Opção de escolha com "teste": {atributo, min}: o botão mostra "(FOR 14+)"; escolhida, compara com a
+##            ficha de quem age (sem dado, como no livro) e roda "sucesso" ou "falha" (e depois "faz")
 ## "quem" é o id de um PdM da cena, "agente" (quem age no grupo), "mais_forte" (maior FOR) ou
 ## "maior:<atributo>" / "menor:<atributo>" (for, int, sab, des, con, car): quem do grupo tem o maior ou o
 ## menor valor. Nos textos, {agente}, {mais_forte}, {maior:int}, {menor:for}… viram o nome; {pdm:id} o
@@ -61,6 +72,8 @@ var ex: Node
 var ativa := false
 var _feitos := {}          # id do evento -> true
 var _alvo_pj: Node3D = null   # personagem que a última opção escolhida pôs em ação
+var _vez: Node3D = null       # no cada_um: de quem é a vez
+var _parar_vez := false
 var escolhas_auto: Array = []   # testes: respostas prontas para as escolhas, na ordem
 var escolhas_teste := false      # veio --escolhas=: se as respostas acabarem, o teste falha em vez de esperar um clique
 
@@ -231,6 +244,33 @@ func passo(p: Dictionary) -> void:
 		"evento":   # sem await: o evento espera esta cena acabar (uma cena de cada vez)
 			for ev in eventos():
 				if str(ev.get("id", "")) == str(p.id): disparar(ev)
+		"prop":
+			await _prop(p)
+		"cada_um":
+			_parar_vez = false
+			for h in ex.vivos().duplicate():
+				if _parar_vez: break
+				_vez = h; _alvo_pj = null
+				await rodar(ex.aventura.d.get("cenas", {}).get(str(p.cena), []))
+			_vez = null; _parar_vez = false
+		"interromper":
+			_parar_vez = true
+		"estado":
+			var est: Dictionary = ex.aventura.estado
+			if p.has("valor"): est[str(p.chave)] = int(p.valor) if (p.valor is float or p.valor is int) else p.valor   # JSON traz número como float
+			else: est[str(p.chave)] = int(est.get(str(p.chave), 0)) + int(p.get("soma", 0))
+		"se":
+			await rodar(p.get("entao", []) if _condicao(p) else p.get("senao", []))
+		"item":
+			var h := quem(p); if h == null or h.ficha == null: return
+			var n := int(p.get("qtd", 1))
+			if p.has("de_estado"):
+				var est: Dictionary = ex.aventura.estado; var k := str(p.de_estado)
+				n = mini(n, int(est.get(k, 0))); est[k] = int(est.get(k, 0)) - n
+			if n <= 0: return
+			h.ficha.receber(str(p.item), n)
+			var nome_it := str(h.ficha.info({"id": str(p.item), "qtd": 1}).get("nome", p.item))
+			ex._registrar("[i]%s fica com %d × %s.[/i]" % [h.nome, n, nome_it])
 		"atributos":
 			if p.has("texto"): ex._registrar("[i]%s[/i]" % _trocar(str(p.texto)))
 			for h in ex.vivos():
@@ -246,9 +286,9 @@ func pt_lado(pt: Dictionary, i: int) -> Vector2i:
 func quem(p: Dictionary) -> Node3D:
 	var id := str(p.get("quem", ""))
 	match id:
-		"agente": return _alvo_pj if is_instance_valid(_alvo_pj) else ex.agente()
+		"agente": return _alvo_pj if is_instance_valid(_alvo_pj) else (_vez if is_instance_valid(_vez) else ex.agente())
 		"mais_forte": return _mais_forte()
-		"pj": return _alvo_pj if is_instance_valid(_alvo_pj) else ex.agente()
+		"pj": return _alvo_pj if is_instance_valid(_alvo_pj) else (_vez if is_instance_valid(_vez) else ex.agente())
 	if id.begins_with("maior:") or id.begins_with("menor:"): return _extremo(id.get_slice(":", 1), id.begins_with("maior:"))
 	return ex.pdms.get(id, null)
 
@@ -617,7 +657,9 @@ func _escolha(p: Dictionary) -> void:
 		var ops: Array = []
 		for o in p.get("opcoes", []):
 			if so_fim and not bool(o.get("fim", false)): continue
-			ops.append({"id": str(o.id), "texto": _trocar(str(o.texto)), "dica": _trocar(str(o.get("dica", "")))})
+			var rot := _trocar(str(o.texto))
+			if o.has("teste"): rot += " (%s %d+)" % [str(o.teste.atributo).to_upper(), int(o.teste.min)]
+			ops.append({"id": str(o.id), "texto": rot, "dica": _trocar(str(o.get("dica", "")))})
 		var texto := _trocar(str(p.get("texto_depois" if sem_fim > 0 and p.has("texto_depois") else "texto", "")))
 		var id: String
 		if not escolhas_auto.is_empty():
@@ -634,6 +676,7 @@ func _escolha(p: Dictionary) -> void:
 			if str(x.id) == id: o = x
 		ex._diario("evento", "Escolha: %s" % _trocar(str(o.get("texto", id))))
 		_alvo_pj = null
+		if o.has("teste"): await rodar(o.get("sucesso", []) if _teste(o.teste) else o.get("falha", []))
 		await rodar(o.get("faz", []))
 		if bool(o.get("fim", false)): return
 		sem_fim += 1
@@ -641,10 +684,57 @@ func _escolha(p: Dictionary) -> void:
 			await rodar(p.get("ao_limite", []))
 			so_fim = true
 
+## Teste de atributo sem dado (como nas tabelas do livro): o valor da ficha de quem age contra o mínimo.
+func _teste(t: Dictionary) -> bool:
+	var h := quem({"quem": str(t.get("quem", "agente"))})
+	if h == null: return false
+	var atr := str(t.atributo); var v := int(h.ficha.p.atributos.get(atr, 0)); var mn := int(t.min)
+	var ok := v >= mn
+	ex._registrar("[i](%s: %s %d, precisa %d+ → %s)[/i]" % [h.nome, atr.to_upper(), v, mn, "consegue" if ok else "não consegue"])
+	return ok
+
+func _condicao(p: Dictionary) -> bool:
+	var v: int
+	if p.has("atributo"):
+		var h := quem({"quem": str(p.get("quem", "agente"))})
+		if h == null: return false
+		v = int(h.ficha.p.atributos.get(str(p.atributo), 0))
+	else:
+		v = int(ex.aventura.estado.get(str(p.get("estado", "")), 0))
+	if p.has("min") and v < int(p.min): return false
+	if p.has("max") and v > int(p.max): return false
+	if p.has("igual") and v != int(p.igual): return false
+	return true
+
+## Põe um prop na casa; com "de", quem joga anima o arremesso e o prop voa em arco até lá.
+func _prop(p: Dictionary) -> void:
+	var c: Vector2i = ex.aventura.cel(str(p.area), str(p.pos))
+	var reg: Dictionary = ex.aventura.colocar_prop(ex, str(p.tipo), str(p.area), str(p.pos), int(p.get("giro", 0)))
+	if bool(ex.aventura.props_cat.get(str(p.tipo), {}).get("bloqueia", false)): ex.grade._montar_astar()
+	var no: Node3D = reg.get("no", null)
+	var q: Node3D = quem({"quem": str(p.de)}) if p.has("de") else null
+	if no == null or q == null: return
+	var fim := no.position
+	no.visible = false
+	q.olhar_para(ex.grade.centro(c))
+	var t_anim: float = q.tocar_anim("arremessar", 0.2)
+	await ex.get_tree().create_timer(minf(0.55, t_anim * 0.45) if t_anim > 0.0 else 0.2).timeout
+	var ini: Vector3 = q.global_position + Vector3(0, 1.3, 0) + q.frente_vetor() * 0.3
+	no.position = ini; no.visible = true
+	var dur := 0.7
+	var tw := ex.create_tween()
+	tw.tween_method(func(k: float):
+		if is_instance_valid(no): no.position = ini.lerp(fim, k) + Vector3(0, 1.0 * 4.0 * k * (1.0 - k), 0), 0.0, 1.0, dur)
+	await tw.finished   # sem som: falta um de cesta caindo na pedra (ver Sons por cena)
+
 ## {agente} e {mais_forte} viram nomes.
 func _trocar(t: String) -> String:
 	var mf := _mais_forte()
-	t = t.replace("{agente}", ex.agente().nome).replace("{mais_forte}", mf.nome if mf else "")
+	var ag := quem({"quem": "agente"})
+	t = t.replace("{agente}", ag.nome if ag else "").replace("{mais_forte}", mf.nome if mf else "")
+	if t.contains("{estado:"):
+		var est: Dictionary = ex.aventura.estado
+		for k in est: t = t.replace("{estado:%s}" % k, str(est[k]))
 	var pd: Dictionary = ex.aventura.d.get("pdms", {}) if ex.aventura else {}
 	for k in pd: t = t.replace("{pdm:%s}" % k, str(pd[k].get("nome", k)))   # nome do PdM num lugar só
 	for atr in ATRIBUTOS:

@@ -2561,6 +2561,9 @@ func _linha_de_comando() -> void:
 			print("EVENTOS clique em ", alvo.nome, " → ", alvo.get_meta("interacao"))
 			cena.clicar_pdm(alvo)
 		print("EVENTOS estado: ", aventura.estado, " · diário: ", diario.filter(func(x): return x.tipo == "pista").map(func(x): return x.texto))
+		for h in grupo:   # o que cada um carrega (itens dados pelas cenas)
+			var its: Array = (h.ficha.cinto + h.ficha.mochila).filter(func(x): return x != null).map(func(x): return "%s×%d" % [x.id, int(x.qtd)])
+			print("EVENTOS itens %s: %s" % [h.nome, ", ".join(its) if not its.is_empty() else "nada"])
 	elif teste == "deitar":
 		# Pose de deitado (cena do carcereiro): o grupo deita, foto de perto; --levantar levanta de novo.
 		camera.alvo = heroi.position; camera.distancia = 5.0; camera.inclinacao = 40.0; camera.guinada = -30.0

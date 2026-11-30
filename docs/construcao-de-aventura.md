@@ -267,6 +267,23 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
 - Falta: animação própria de ameaça (murro na palma da mão) e de "eu mando aqui"; hoje são `impacto-guarda`
   e `vitoria-braco` da biblioteca.
 
+### Seção 5 — os pães (30/11)
+- **Tabela de métodos do livro → escolha com teste de atributo.** Cada opção tem `teste: {atributo, min}`:
+  o botão mostra "(FOR 14+)" e, escolhida, compara com a ficha de quem age, **sem dado** (o livro dá só o
+  limite). `sucesso` e `falha` são as duas linhas da tabela.
+- **"Cada PJ declara"** → passo `cada_um` com uma cena por pessoa (`paes-vez`), na ordem de marcha; `agente`
+  e `{agente}` são quem está na vez. `interromper` encerra as vezes (a opção "todos juntos").
+- **Quantidades da história** (10 pães) → contador `estado` (`paes_prisioneiro`); `item` com `de_estado`
+  tira do contador e nunca dá mais do que sobrou; `se` decide pelo contador ou por atributo (migalhas com
+  CON 12+). Nos textos, `{estado:paes_prisioneiro}`.
+- **Objeto jogado** → passo `prop` com `de`: quem joga anima o arremesso e o prop voa em arco até a casa.
+- **Encadear:** evento `paes` com `quando: {evento: "prisioneiro-chefe"}` e `atraso: 3`.
+- **Gancho para a seção 6:** perdeu pão → berro ("LADRÕES!"); ficou com tudo → ri alto mastigando; nos dois
+  casos "o barulho ecoa pelo corredor".
+- Testes: `secao5` (todos conseguem), `secao5_todos`, `secao5_nada`; `aventura1` vai do começo até aqui.
+- Falta: som da cesta caindo e do berro do prisioneiro (hoje mudos); animação de agachar sobre a comida
+  (hoje `ajoelhar` parado no meio).
+
 ### Som das cenas (27/11)
 - Cada momento da aventura ganha som de três jeitos, nesta ordem de preferência:
   1. **automático pelo evento do jogo** (porta, grade, passo, golpe, dado, tocha): nada a escrever na cena;
