@@ -149,6 +149,19 @@
    "empunhar": true,
    "retrato": "goblin",
    "quer": "Obedecer o hobgoblin e não apanhar dele."
+  },
+  "goblin_assustado": {
+   "nome": "Goblin",
+   "base": "goblin",
+   "atitude": "hostil",
+   "pv": 2,
+   "ca": 6,
+   "dano": "1d4",
+   "arma": "lâmina curva",
+   "empunhar": false,
+   "retrato": "goblin",
+   "som_ouvir": "um chiado nervoso e unhas raspando na pedra",
+   "quer": "Não apanhar de ninguém. Se der, correr e avisar os guardas."
   }
  },
  "cenas": {
@@ -2192,8 +2205,93 @@
       "faz": "fala",
       "quem": "prisioneiro",
       "texto": "Agora sim. Vamos sair daqui antes que apareça mais alguém."
+     },
+     {
+      "faz": "companheiro",
+      "quem": "prisioneiro",
+      "seguir": true
+     },
+     {
+      "faz": "mensagem",
+      "texto": "O prisioneiro vem com vocês. Ele não tem arma, mas tem punhos."
+     },
+     {
+      "faz": "surgir",
+      "quem": "goblin_sala3",
+      "pdm": "goblin_assustado",
+      "area": "3",
+      "pos": "D2"
+     },
+     {
+      "faz": "fechar_porta",
+      "porta": "P13"
+     },
+     {
+      "faz": "mensagem",
+      "texto": "Alguém fechou a porta do corredor pelo outro lado. Ninguém à vista."
      }
     ]
+   }
+  ],
+  "sala-3": [
+   {
+    "faz": "som",
+    "som": "goblin_alerta",
+    "quem": "goblin_sala3"
+   },
+   {
+    "faz": "mensagem",
+    "texto": "A porta mal abre e um grito agudo, apavorado, vem lá de dentro."
+   },
+   {
+    "faz": "olhar",
+    "quem": "goblin_sala3",
+    "para": "grupo"
+   },
+   {
+    "faz": "combate",
+    "monstros": [
+     "goblin_sala3"
+    ],
+    "surpresa": 2,
+    "surpresa_grupo": 2,
+    "sem_grito": true,
+    "foge_primeiro": {
+     "quem": [
+      "goblin_sala3"
+     ],
+     "para": {
+      "area": "6",
+      "pos": "C2"
+     },
+     "chave": "goblin_fugiu"
+    },
+    "vitoria": [
+     {
+      "faz": "se",
+      "estado": "goblin_fugiu",
+      "igual": 1,
+      "entao": [
+       {
+        "faz": "mensagem",
+        "texto": "O guincho vai sumindo pelas salas adiante, e uma porta bate depois da outra."
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Ótimo. Agora os guardas vão saber que a gente saiu."
+       }
+      ],
+      "senao": [
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Esse aí não vai contar pra ninguém."
+       }
+      ]
+     }
+    ],
+    "derrota": []
    }
   ]
  },
@@ -2262,6 +2360,17 @@
    "faz": [
     {
      "cena": "luta-cela"
+    }
+   ]
+  },
+  {
+   "id": "sala-3",
+   "quando": {
+    "porta_aberta": "P13"
+   },
+   "faz": [
+    {
+     "cena": "sala-3"
     }
    ]
   }
@@ -2460,6 +2569,77 @@
    },
    "evento": "luta-cela",
    "atraso": 1.0
+  },
+  {
+   "id": "8",
+   "nome": "O goblin da sala 3",
+   "nota": "Depois da luta na cela: grade aberta, o prisioneiro anda com o grupo, um goblin escondido atrás da porta P13.",
+   "eventos_feitos": [
+    "carcereiro-chega",
+    "prisioneiro-dados",
+    "prisioneiro-chefe",
+    "paes",
+    "plano",
+    "luta-cela"
+   ],
+   "preparar": [
+    {
+     "faz": "abrir_porta",
+     "porta": "P17"
+    },
+    {
+     "faz": "abrir_porta",
+     "porta": "P14"
+    },
+    {
+     "faz": "surgir",
+     "quem": "prisioneiro",
+     "pdm": "prisioneiro",
+     "area": "2",
+     "pos": "B2"
+    },
+    {
+     "faz": "olhar",
+     "quem": "prisioneiro",
+     "para": "grupo"
+    },
+    {
+     "faz": "companheiro",
+     "quem": "prisioneiro",
+     "seguir": true
+    },
+    {
+     "faz": "surgir",
+     "quem": "goblin_sala3",
+     "pdm": "goblin_assustado",
+     "area": "3",
+     "pos": "D2"
+    },
+    {
+     "faz": "item",
+     "quem": "mais_forte",
+     "item": "poção de cura",
+     "qtd": 1
+    },
+    {
+     "faz": "item",
+     "quem": "mais_forte",
+     "item": "chaves",
+     "qtd": 1
+    },
+    {
+     "faz": "item",
+     "quem": "mais_forte",
+     "item": "algemas",
+     "qtd": 1
+    }
+   ],
+   "estado": {
+    "plano": "algemar",
+    "plano_isca": "Durgo",
+    "luta_cela": "vencida"
+   },
+   "atraso": 0.5
   }
  ]
 }

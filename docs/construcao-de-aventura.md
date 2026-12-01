@@ -323,6 +323,28 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
   falha na hora. `secao7` (surpresa forçada a falhar: algemado), `secao7_surpr` (forçada a dar certo).
 - Falta: som das algemas fechando (usa `correntes`), animação de algemar.
 
+### Seção 8 — o goblin da sala 3 (01/12)
+- **Decisões do Leonardo (página de escolha):** A1 o prisioneiro anda com o grupo depois da cela e luta em
+  toda luta (controlado pelo jogo); B1 o goblin que foge corre pelas salas 4, 5 e 6 e vai avisar os guardas
+  (`estado.goblin_fugiu = 1`: na Seção 9 os guardas não podem ser surpreendidos); C1 ouvir na porta segue a
+  regra normal (quem ouviu não é surpreendido).
+- **Gatilho `porta_aberta`:** o evento dispara quando alguém **do grupo** abre a porta (abrir, forçar,
+  chave). PdM passando por porta fechada não dispara: os goblins da Seção 7 abriram a P13 ao passar.
+- **Continuidade entre seções:** a luta da Seção 7 deixa a P13 e a P14 abertas. A vitória fecha a P13 ("alguém
+  fechou pelo outro lado") e põe o goblin lá dentro. Conferir sempre o que a seção anterior deixa aberto,
+  morto ou fora do lugar (o teste `eventos` imprime as portas abertas e os companheiros).
+- **Companheiro** → passo `companheiro {quem, seguir}`: o PdM vem no fim da fila, segue o modo de movimento
+  e entra como aliado em toda luta (errantes e cenas).
+- **"Surpresa para ambos; se o goblin tiver a chance, foge"** → no `combate`: `surpresa_grupo: 2` (o grupo
+  rola também, a não ser que tenha ouvido o monstro), `foge_primeiro {quem, para, chave}` (se ele agir antes
+  de qualquer um do grupo — rodada de surpresa ou iniciativa — corre até `para`, abrindo as portas, e some)
+  e `sem_grito` (o grito já tocou na cena).
+- **Ouvir PdM:** PdM com `atitude: hostil` conta como monstro (ouve-se atrás da porta, impede o descanso);
+  `som_ouvir` diz o que se ouve dele ("um chiado nervoso e unhas raspando na pedra").
+- O corredor 3 é escuro e o grupo não tem tocha: o goblin aparece como "algo no escuro" (regra de visão).
+- Testes: `secao8_foge` (grupo surpreendido: foge), `secao8_luta` (goblin surpreendido: luta e cai),
+  `secao8_ouvir` (ouviu: grupo não é surpreendido; perde a iniciativa: foge).
+
 ### Som das cenas (27/11)
 - Cada momento da aventura ganha som de três jeitos, nesta ordem de preferência:
   1. **automático pelo evento do jogo** (porta, grade, passo, golpe, dado, tocha): nada a escrever na cena;

@@ -127,6 +127,7 @@ var aventura: RefCounted = null   # aventura carregada (scripts/exploracao/avent
 var hud_centro: Label
 var cena: RefCounted            # cenas e eventos da aventura (scripts/exploracao/cena.gd)
 var pdms := {}                  # id na cena -> ator de PdM (personagem do mestre, fora do combate)
+var companheiros: Array = []    # PdMs que andam com o grupo: vêm no fim da fila e lutam do lado dele (passo "companheiro")
 
 func _ready() -> void:
 	$Sol.visible = false
@@ -421,6 +422,11 @@ func _puxar_fila(de: Vector2i) -> void:
 			cam = _sem_parar_no_fosso(cam, 3)
 			f.seguir(cam)
 		alvo = atual
+	for c in companheiros_vivos():   # quem anda com o grupo vem no fim da fila
+		var atual_c: Vector2i = c.proxima_celula()
+		if atual_c != alvo:
+			c.seguir(_sem_parar_no_fosso(grade.caminho(atual_c, alvo, _ocupadas_por(grupo + companheiros)), 3))
+		alvo = atual_c
 
 ## Corta o caminho em até `n` passos sem terminar em cima de armadilha vista (fosso): se o corte cair
 ## nela, vai um passo além (pula); se ela for o fim, para antes.
@@ -450,7 +456,7 @@ func _caminho_lider(de: Vector2i, para: Vector2i, quem: Node3D = null) -> Array[
 	var desvio := todos.duplicate(); desvio.merge(procurar.vistas())   # desvia de armadilha já vista
 	var cam: Array[Vector2i] = grade.caminho(de, para, desvio)
 	if cam.is_empty(): cam = grade.caminho(de, para, todos)
-	if cam.is_empty(): cam = grade.caminho(de, para, _ocupadas_por(grupo))
+	if cam.is_empty(): cam = grade.caminho(de, para, _ocupadas_por(grupo + companheiros))
 	return cam
 
 func vivos() -> Array:
@@ -508,7 +514,9 @@ func _criar_pdm(id: String, pdm_id: String, c: Vector2i) -> Node3D:
 	var d: Dictionary = aventura.d.get("pdms", {}).get(pdm_id, {})
 	var base := str(d.get("base", pdm_id))
 	var a: Node3D = Ator.new(); a.grade = grade; a.lado = "pdm"; a.nome = str(d.get("nome", pdm_id))
-	a.set_meta("id", base); a.set_meta("retrato", str(d.get("retrato", base)))
+	a.set_meta("id", base); a.set_meta("retrato", str(d.get("retrato", base))); a.set_meta("pdm_id", id)
+	if str(d.get("atitude", "")) == "hostil": a.set_meta("hostil", true)   # conta como monstro: ouve-se atrás da porta, impede o descanso
+	if d.has("som_ouvir"): a.set_meta("som_ouvir", str(d.som_ouvir))     # o que se ouve dele (no lugar do som da criatura)
 	var m: Dictionary = MONSTROS.get(base, {})
 	a.ca = int(d.get("ca", m.get("ca", 9))); a.thac0 = int(d.get("thac0", Regras.thac0_monstro(str(m.get("dv", "1"))) if not m.is_empty() else 19))
 	a.pv = int(d.get("pv", 4)); a.pv_max = a.pv
@@ -537,7 +545,9 @@ func _criar_pdm(id: String, pdm_id: String, c: Vector2i) -> Node3D:
 	a.olhar_para(heroi.position)
 	a.passo_iniciado.connect(_ao_iniciar_passo.bind(a))
 	a.chegou.connect(func(_c, _m): _atualizar_visao())
-	a.tree_exiting.connect(func(): if pdms.get(id) == a: pdms.erase(id))   # fugiu e sumiu: sai da lista
+	a.tree_exiting.connect(func():   # fugiu e sumiu: sai das listas
+		companheiros.erase(a)
+		if pdms.get(id) == a: pdms.erase(id))
 	a.visible = mestre or visao.visiveis.has(c)
 	if pdms.has(id) and is_instance_valid(pdms[id]): pdms[id].queue_free()
 	pdms[id] = a
@@ -1032,6 +1042,7 @@ func _abrir_porta(pt: Dictionary, de: Vector2i, quem := "") -> void:
 	if visao.visiveis.has(de) or de == heroi.celula:
 		_registrar("%s abre a porta %s." % [quem, pt.id] if quem != "" else "[color=#ff9a6a]Uma porta se abre (%s).[/color]" % pt.id)
 	_checar_avistamento()
+	if quem != "" and cena: cena.porta_aberta(str(pt.id))   # só quem é do grupo dá nome; PdM passando não dispara evento
 
 ## Fecha a porta (evento): as folhas voltam, a luz e a visão deixam de passar (grade continua deixando ver).
 ## Meio da porta (entre as casas dos dois lados), na altura da fechadura: onde os sons dela tocam.
@@ -1184,7 +1195,21 @@ func monstros_vivos() -> Array:
 	var out: Array = []
 	for m in monstros + errantes:
 		if is_instance_valid(m) and m.vivo() and not out.has(m): out.append(m)
+	for p in pdms.values():   # PdMs hostis fora de combate (o goblin escondido na sala 3)
+		if is_instance_valid(p) and p.vivo() and bool(p.get_meta("hostil", false)) and not out.has(p): out.append(p)
 	return out
+
+## Um PdM passa a andar com o grupo (ou deixa de andar): segue a fila e luta do lado do grupo em toda luta.
+func definir_companheiro(id: String, sim: bool) -> void:
+	var p: Node3D = pdms.get(id, null)
+	if p == null: return
+	companheiros.erase(p)
+	if not sim: return
+	companheiros.append(p)
+	p.velocidade = Ator.VEL_BASE * float(MOV.modos[modo].velocidade); p.papel_andar = PAPEL_DO_MODO.get(modo, "andar")
+
+func companheiros_vivos() -> Array:
+	return companheiros.filter(func(c): return is_instance_valid(c) and c.vivo())
 
 ## Ouvir no corredor (medalhão): quem age e quem estiver perto param e escutam (1 rodada). O sucesso
 ## detecta monstros até 18 m pelos caminhos abertos: o grupo não será surpreendido por eles e se move
@@ -1326,7 +1351,7 @@ func _mudar_modo(novo: String, avisar := true) -> void:
 	modo = novo
 	var m: Dictionary = MOV.modos[modo]
 	if not combate.ativo:
-		for h in vivos():
+		for h in vivos() + companheiros_vivos():
 			h.velocidade = Ator.VEL_BASE * float(m.velocidade)
 			h.papel_andar = PAPEL_DO_MODO.get(modo, "andar")
 			if not h.andando(): h.tocar("parado")   # cauteloso: ficam agachados
@@ -1518,38 +1543,62 @@ func _comecar_combate(grupo_ve: bool, monstros_veem: bool) -> void:
 	luz.set_grade(true)
 	_atualizar_visao()
 	_anotar_combate(lista)
-	combate.iniciar(vivos(), lista, sg, sm)
+	combate.iniciar(vivos(), lista, sg, sm, companheiros_vivos())
 
-## Luta armada por uma cena (passo "combate"): os PdMs `ids_monstros` viram monstros, `ids_aliados` lutam do
-## lado do grupo (o jogo controla). Surpresa: só os monstros rolam (1d6 ≤ `surpresa` = surpreendidos, rodada
-## livre do grupo); o grupo não é surpreendido. Devolve "vitoria" ou "derrota".
-func combate_de_cena(ids_monstros: Array, ids_aliados: Array, surpresa: int) -> String:
+## Luta armada por uma cena (passo "combate"): os PdMs `ids_monstros` viram monstros, `ids_aliados` (e os
+## companheiros do grupo) lutam do lado do grupo (o jogo controla). Surpresa dos monstros: 1d6 ≤ `surpresa`
+## = surpreendidos. O grupo só rola se o passo tiver "surpresa_grupo" (1d6 ≤ n), e não é surpreendido por
+## monstros que ouviu há até 3 turnos. Outras chaves do passo (`op`):
+##   foge_primeiro {quem: [ids], para: {area, pos}, chave}: se um deles agir antes de alguém do grupo, foge
+##       correndo até lá (abrindo as portas) e some; aventura.estado[chave] = 1
+##   sem_grito: o grito de alerta já tocou na cena (o combate não grita de novo)
+## Devolve "vitoria" ou "derrota".
+func combate_de_cena(ids_monstros: Array, ids_aliados: Array, surpresa: int, op := {}) -> String:
 	var lista: Array = []
 	for id in ids_monstros:
 		var m: Node3D = pdms.get(str(id), null)
 		if m == null or not m.vivo(): continue
 		m.lado = "monstros"; m.empunhar(true); lista.append(m)
+		if bool(op.get("sem_grito", false)): m.set_meta("gritou", true)
 	var al: Array = []
 	for id in ids_aliados:
 		var x: Node3D = pdms.get(str(id), null)
 		if x and x.vivo(): al.append(x)
+	for c in companheiros_vivos():
+		if not al.has(c): al.append(c)
 	if lista.is_empty(): return "vitoria"
+	var fp: Dictionary = op.get("foge_primeiro", {})
+	for id in fp.get("quem", []):
+		var m: Node3D = pdms.get(str(id), null)
+		if m == null or not m in lista: continue
+		m.set_meta("foge_se_primeiro", true)
+		m.set_meta("rota_fuga", aventura.cel(str(fp.para.area), str(fp.para.pos)))
+	var sg := false
+	if op.has("surpresa_grupo"):
+		if lista.any(func(x): return turno - int(x.get_meta("ouvido", -99)) <= 3):
+			_registrar("Vocês ouviram antes o que estava lá dentro: o grupo não é pego de surpresa.")
+		else:
+			var ng := int(op.surpresa_grupo); var rg := Dados.d(6); sg = rg <= ng
+			_registrar("Surpresa: o grupo rola d6 = %d (surpreendido com 1–%d) → %s" % [rg, ng,
+				"[color=#ff9a6a]surpreendido[/color]" if sg else "atento"])
 	var sm := surpresa == -1   # -1: a cena já rolou e deu surpresa
 	if surpresa > 0:
 		var r := Dados.d(6); sm = r <= surpresa
 		_registrar("Surpresa: os monstros rolam d6 = %d (surpreendidos com 1–%d) → %s" % [r, surpresa,
-			"[color=#9ad0ff]surpreendidos: rodada livre do grupo[/color]" if sm else "atentos"])
+			"[color=#9ad0ff]surpreendidos[/color]" if sm else "atentos"])
 	await _grupo_em_guarda()
 	luz.set_grade(true)
 	_atualizar_visao()
 	_anotar_combate(lista)
-	combate.iniciar(vivos(), lista, false, sm, al)
+	combate.iniciar(vivos(), lista, sg, sm, al)
 	var fim: Array = await combate.terminou
+	if fp.has("chave") and not combate.fugidos.is_empty(): aventura.estado[str(fp.chave)] = 1
 	await get_tree().create_timer(2.8).timeout   # a comemoração e quem acorda (_fim_do_combate)
 	return str(fim[0])
 
 ## Todos param na próxima célula, sacam as armas e mostram o nome.
 func _grupo_em_guarda() -> void:
+	for c in companheiros_vivos(): c.parar()
 	for h in vivos():
 		h.parar()
 	for h in vivos():
@@ -2811,6 +2860,25 @@ func _linha_de_comando() -> void:
 		for h in grupo:   # o que cada um carrega (itens dados pelas cenas)
 			var its: Array = (h.ficha.cinto + h.ficha.mochila).filter(func(x): return x != null).map(func(x): return "%s×%d" % [x.id, int(x.qtd)])
 			print("EVENTOS itens %s: %s" % [h.nome, ", ".join(its) if not its.is_empty() else "nada"])
+		print("EVENTOS portas abertas: ", grade.porta_aberta.keys(), " · companheiros: ", companheiros_vivos().map(func(c): return c.nome))
+	elif teste == "sala3":
+		# Seção 8 (--secao=8): o grupo vai até a porta P13 (--ouvir: ouve antes) e abre; o goblin grita, rola
+		# surpresa dos dois lados e foge se agir antes de alguém do grupo. Com --auto-combate.
+		while cena.ativa: await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(1.5).timeout
+		var p13: Dictionary = portas.por_id.P13
+		var pris: Node3D = pdms.get("prisioneiro", null)
+		print("SALA3 companheiros: ", companheiros_vivos().map(func(c): return c.nome), " · prisioneiro em ", pris.celula if pris else null)
+		if _args().has("--ouvir"): await portas.agir(p13, heroi, "ouvir")
+		await portas.agir(p13, heroi, "abrir")
+		print("SALA3 prisioneiro seguiu: área ", grade.area_de(pris.celula) if pris else "-", " · distância de quem lidera ", Vector2(pris.celula - heroi.celula).length() if pris else -1.0)
+		var parada := 0.0
+		while parada < 4.0:
+			await get_tree().create_timer(0.5).timeout
+			parada = 0.0 if (cena.ativa or combate.ativo) else parada + 0.5
+		var gob: Node3D = pdms.get("goblin_sala3", null)
+		print("SALA3 estado: ", aventura.estado, " · goblin em cena=", gob != null, " · portas abertas: ", grade.porta_aberta.keys())
+		print("SALA3 aliados no último combate: ", combate.aliados.filter(func(x): return is_instance_valid(x)).map(func(x): return x.nome))
 	elif teste == "descanso" or teste == "descanso_errantes":
 		# Descanso: come (ração 2, pão 1, até 3 PV por janela) e cura 1 PV por janela; tira o cansaço.
 		# Selado (portas pregadas): sem errantes. Sem selar (descanso_errantes, --dados=1): interrompido.

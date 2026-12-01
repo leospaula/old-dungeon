@@ -47,6 +47,8 @@ var _mortos := 0
 var _xp := 0
 var _moral_primeira := false
 var _moral_metade := false
+var _grupo_agiu := false      # alguém do grupo (ou aliado) já teve a vez nesta luta
+var fugidos: Array = []       # ids de PdM que fugiram antes de o grupo agir (foge_se_primeiro)
 
 ## Marca de quem age: círculo no chão, embaixo do personagem (amarelo) ou da criatura (vermelho).
 const COR_VEZ := Color(1.0, 0.8, 0.3, 0.9)
@@ -54,13 +56,14 @@ const RAIO_VEZ := 0.55
 
 func iniciar(g: Array, m: Array, surpreso_grupo: bool, surpreso_monstros: bool, al: Array = []) -> void:
 	grupo = g; monstros = m; aliados = al; ativo = true; rodada = 0; _mortos = 0; _xp = 0
-	_moral_primeira = false; _moral_metade = false
+	_moral_primeira = false; _moral_metade = false; _grupo_agiu = false; fugidos = []
 	for x in grupo + monstros + aliados: _entrar(x)
 	var vistos := monstros.filter(func(x): return _ve(x))
 	var nomes := ", ".join(vistos.map(func(x): return x.nome)) if not vistos.is_empty() else "algo no escuro"
 	registro.emit("[b]Combate![/b] %s." % nomes)
-	for x in vistos:   # um dos monstros grita ao ver o grupo
-		if Sons.criatura(x, "alerta"): break
+	if not vistos.any(func(x): return x.has_meta("gritou")):   # a cena pode ter tocado o grito antes
+		for x in vistos:   # um dos monstros grita ao ver o grupo
+			if Sons.criatura(x, "alerta"): break
 	if surpreso_grupo and not surpreso_monstros: registro.emit("O grupo foi [color=#ff9a6a]surpreendido[/color]: os monstros agem primeiro, sozinhos.")
 	elif surpreso_monstros and not surpreso_grupo: registro.emit("Os monstros foram [color=#9ad0ff]surpreendidos[/color]: o grupo tem uma rodada livre.")
 	await _laco(surpreso_grupo != surpreso_monstros, surpreso_grupo)
@@ -99,7 +102,7 @@ func _laco(rodada_de_surpresa: bool, grupo_surpreso: bool) -> void:
 # ---------- vez de um personagem (jogador) ----------
 
 func _turno_personagem(h: Node) -> void:
-	vez = h; restante = h.mov_combate_m
+	vez = h; restante = h.mov_combate_m; _grupo_agiu = true
 	h.set_meta("trocou", false)
 	if bool(h.get_meta("algemado", false)):   # gasta a vez se soltando (a isca do plano da Seção 6)
 		marca_vez.limpar(); marca_vez.alvo(h.celula, COR_VEZ, RAIO_VEZ); marca_vez.seguir(h, h.celula)
@@ -271,6 +274,8 @@ func _turno_monstro(m: Node) -> void:
 	vez = m; mudou.emit()
 	marca_vez.limpar(); marca_vez.alvo(m.celula, Color(0.95, 0.3, 0.2, 0.9), RAIO_VEZ); marca_vez.seguir(m, m.celula)
 	await get_tree().create_timer(0.35).timeout
+	if bool(m.get_meta("foge_se_primeiro", false)) and not _grupo_agiu:
+		await _fugir_cedo(m); return
 	var alvo := _mais_proximo(m, grupo + aliados)
 	if alvo == null: return
 	if not grade.adjacentes(m.celula, alvo.celula):
@@ -291,7 +296,7 @@ func _turno_monstro(m: Node) -> void:
 ## Vez de um aliado (PdM do lado do grupo): o jogo controla, como um monstro ao contrário: vai até o
 ## inimigo vivo mais perto e ataca.
 func _turno_aliado(a: Node) -> void:
-	vez = a; mudou.emit()
+	vez = a; mudou.emit(); _grupo_agiu = true
 	marca_vez.limpar(); marca_vez.alvo(a.celula, Color(0.55, 0.85, 0.45, 0.9), RAIO_VEZ); marca_vez.seguir(a, a.celula)
 	await get_tree().create_timer(0.35).timeout
 	var alvo := _mais_proximo(a, monstros)
@@ -463,6 +468,21 @@ func _fugir(m: Node) -> void:
 		if perto > maior: maior = perto; melhor = c
 	if melhor != m.celula:
 		m.seguir(grade.refazer(alc, melhor))
+		await m.parou
+	m.sumir()
+
+## Monstro medroso (o goblin da sala 3 na aventura 1): se age antes de qualquer um do grupo, foge
+## correndo até `rota_fuga` (as portas do caminho se abrem quando ele passa) e some. Conta como vencido.
+func _fugir_cedo(m: Node) -> void:
+	registro.emit("[color=#ff9a6a]%s guincha e dispara para longe![/color]" % _nome(m))
+	m.fugindo = true; _xp += m.xp
+	fugidos.append(str(m.get_meta("pdm_id", m.nome)))
+	var dest: Vector2i = m.get_meta("rota_fuga", m.celula)
+	var cam: Array[Vector2i] = grade.caminho(m.celula, dest, _ocupadas(m), true)
+	if cam.is_empty(): cam = grade.caminho(m.celula, dest, {}, true)
+	if not cam.is_empty():
+		m.papel_andar = "correr"; m.velocidade *= 1.8
+		m.seguir(cam)
 		await m.parou
 	m.sumir()
 

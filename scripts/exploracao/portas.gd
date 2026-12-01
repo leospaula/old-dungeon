@@ -123,7 +123,7 @@ func _ir_ate(pt: Dictionary, q: Node3D) -> bool:
 		for c in par:
 			if not ex.visao.exploradas.has(c): continue
 			if c == de: alvo = c; melhor = []; menor = 0.0; continue
-			var cam: Array[Vector2i] = ex.grade.caminho(de, c, ex._ocupadas_por(ex.grupo))   # só monstros barram
+			var cam: Array[Vector2i] = ex.grade.caminho(de, c, ex._ocupadas_por(ex.grupo + ex.companheiros))   # só monstros barram
 			if cam.is_empty(): continue
 			var l: float = ex.grade.comprimento(de, cam)
 			if l < menor: menor = l; melhor = cam; alvo = c
@@ -132,9 +132,9 @@ func _ir_ate(pt: Dictionary, q: Node3D) -> bool:
 		return false
 	if q.andando(): await q.parou
 	if not melhor.is_empty():
-		for h in ex.vivos():
+		for h in ex.vivos() + ex.companheiros_vivos():
 			if h != q and h.celula == alvo:   # companheiro dá passagem: vai para onde quem age estava
-				var volta: Array[Vector2i] = ex.grade.caminho(h.celula, q.celula, ex._ocupadas_por(ex.grupo))
+				var volta: Array[Vector2i] = ex.grade.caminho(h.celula, q.celula, ex._ocupadas_por(ex.grupo + ex.companheiros))
 				if not volta.is_empty(): h.seguir(volta)
 		q.seguir(melhor)
 		await q.parou
@@ -227,7 +227,7 @@ func ouvir(ouvintes: Array, candidatos: Array) -> Array:
 		var n: int = h.ficha.chance_ouvir(); var r := Dados.d(6)
 		ex._secreto("Ouvir · %s: d6 %d contra %d → %s" % [h.nome, r, n, "ouve" if r <= n else "falha"])
 		ok = ok or r <= n
-	var ruidosos := candidatos.filter(func(m): return SONS.has(str(m.get_meta("id", ""))))
+	var ruidosos := candidatos.filter(func(m): return m.has_meta("som_ouvir") or SONS.has(str(m.get_meta("id", ""))))
 	ex._secreto("Ao alcance: %d criatura(s), %d fazem barulho" % [candidatos.size(), ruidosos.size()])
 	if not ok or ruidosos.is_empty(): return []
 	for m in ruidosos: m.set_meta("ouvido", ex.turno)
@@ -235,7 +235,7 @@ func ouvir(ouvintes: Array, candidatos: Array) -> Array:
 
 func _descrever(ms: Array) -> String:
 	var sons := {}
-	for m in ms: sons[SONS[str(m.get_meta("id"))]] = true
+	for m in ms: sons[str(m.get_meta("som_ouvir")) if m.has_meta("som_ouvir") else SONS[str(m.get_meta("id"))]] = true
 	return " e ".join(sons.keys())
 
 func _forcar(pt: Dictionary, q: Node3D) -> void:

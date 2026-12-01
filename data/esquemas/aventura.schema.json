@@ -296,6 +296,10 @@
         "maximum": 18
        }
       }
+     },
+     "som_ouvir": {
+      "type": "string",
+      "description": "O que se ouve dele atrás de uma porta (no lugar do som da criatura base). Só PdM hostil é ouvido."
      }
     }
    }
@@ -962,7 +966,8 @@
       "escolher_pj",
       "combate",
       "algemar",
-      "surpresa"
+      "surpresa",
+      "companheiro"
      ]
     },
     "quem": {
@@ -1016,6 +1021,52 @@
     "muda": {
      "type": "boolean",
      "description": "fala sem grunhido"
+    },
+    "seguir": {
+     "type": "boolean",
+     "description": "companheiro: true = anda com o grupo (fim da fila) e luta do lado dele; false = fica."
+    },
+    "surpresa_grupo": {
+     "type": "integer",
+     "description": "combate: o grupo também rola surpresa (1d6 ≤ n), se não ouviu os monstros antes."
+    },
+    "sem_grito": {
+     "type": "boolean",
+     "description": "combate: o grito de alerta já tocou na cena."
+    },
+    "foge_primeiro": {
+     "type": "object",
+     "description": "combate: se um destes agir antes de alguém do grupo, foge correndo até {area,pos} e some; estado[chave] = 1.",
+     "required": [
+      "quem",
+      "para"
+     ],
+     "properties": {
+      "quem": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "para": {
+       "type": "object",
+       "required": [
+        "area",
+        "pos"
+       ],
+       "properties": {
+        "area": {
+         "$ref": "#/$defs/area"
+        },
+        "pos": {
+         "$ref": "#/$defs/pos"
+        }
+       }
+      },
+      "chave": {
+       "type": "string"
+      }
+     }
     }
    },
    "description": "Passo de cena (scripts/exploracao/cena.gd documenta cada tipo e os parâmetros)."

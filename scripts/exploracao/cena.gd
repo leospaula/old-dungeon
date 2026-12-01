@@ -49,8 +49,13 @@ extends RefCounted
 ##            "agente" e {agente} = quem está na vez
 ##   interromper {}                         encerra o cada_um (ninguém mais tem vez)
 ##   combate  {monstros: [ids], aliados: [ids], surpresa: n, vitoria: [...], derrota: [...]}   luta de verdade:
-##            os PdMs da lista viram monstros, os aliados lutam do lado do grupo (o jogo controla); só os
-##            monstros rolam surpresa (1d6 ≤ n); a cena espera a luta acabar e roda vitoria ou derrota
+##            os PdMs da lista viram monstros, os aliados (e os companheiros) lutam do lado do grupo (o jogo
+##            controla); os monstros rolam surpresa (1d6 ≤ n); a cena espera a luta acabar e roda vitoria ou
+##            derrota. Opcionais: surpresa_grupo (o grupo rola também, 1d6 ≤ n, se não ouviu os monstros
+##            antes), foge_primeiro {quem, para: {area, pos}, chave} (foge se agir antes do grupo; estado
+##            chave = 1), sem_grito (o grito de alerta já tocou na cena)
+##   companheiro {quem, seguir}             o PdM passa a andar com o grupo (fim da fila) e luta do lado dele
+##            em toda luta; seguir: false = fica onde está
 ##   surpresa {n}                           rola antes da luta a surpresa dos monstros (1d6 ≤ n); o combate
 ##            seguinte sem "surpresa" usa esse resultado (estado.surpresa_monstros = 1/0 até a luta)
 ##   algemar  {quem}                        põe algemas (mãos presas na frente); no combate, a primeira vez
@@ -105,6 +110,11 @@ func _init(explorar: Node) -> void:
 
 func eventos() -> Array:
 	return ex.aventura.d.get("eventos", []) if ex.aventura else []
+
+## Gatilho {"porta_aberta": "P13"}: alguém do grupo abriu a porta (abrir, forçar, chave…).
+func porta_aberta(id: String) -> void:
+	for ev in eventos():
+		if str(ev.get("quando", {}).get("porta_aberta", "")) == id: disparar(ev)
 
 ## Dispara os eventos do gatilho "inicio" (segundos depois de a aventura começar).
 func comecar() -> void:
@@ -289,9 +299,11 @@ func passo(p: Dictionary) -> void:
 			if not p.has("surpresa") and ex.aventura.estado.has("surpresa_monstros"):   # já rolada no passo "surpresa"
 				sur = -1 if int(ex.aventura.estado.surpresa_monstros) == 1 else 0
 				ex.aventura.estado.erase("surpresa_monstros")
-			var r: String = await ex.combate_de_cena(p.get("monstros", []), p.get("aliados", []), sur)
+			var r: String = await ex.combate_de_cena(p.get("monstros", []), p.get("aliados", []), sur, p)
 			ativa = true
 			await rodar(p.get("vitoria" if r == "vitoria" else "derrota", []))
+		"companheiro":
+			ex.definir_companheiro(str(p.quem), bool(p.get("seguir", true)))
 		"algemar":
 			var q := quem(p); if q == null: return
 			Sons.tocar("correntes", q)
