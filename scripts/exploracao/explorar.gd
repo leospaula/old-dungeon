@@ -106,8 +106,13 @@ var porta_alvo := {}       # porta que a Tessa vai abrir quando chegar
 # Relógio da exploração
 var taxa_m := 36.0
 var turno := 0
-var COMIDA: Dictionary = {}   # data/regras/comida.json (regra da casa: comida cura)
-var comeu := {}               # nome -> [janela, itens comidos nela]
+var DESCANSO: Dictionary = {}   # data/regras/descanso.json (regra da casa: descanso, cansaço e comida)
+var comeu := {}               # nome -> [janela, PV de comida comidos nela]
+var curou_descansando := {}   # nome -> janela em que já curou descansando
+var ultimo_descanso := 0      # turno do último descanso completo (cansaço depois de exigido_a_cada)
+var _avisou_cansaco := false
+var descansando := false; var descanso_selado := false; var descanso_interrompido := false
+var comida_reservada: Array = []   # comida já planejada para outro (estado_descanso)
 var metros_no_turno := 0.0
 var herois_todos: Array = []   # vivos e caídos (a tocha de quem cai apaga)
 var xp_total := 0
@@ -563,7 +568,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_B: if not fim: _brotar_goblin()
 			KEY_O: _acao_hud("ouvir")
 			KEY_P: _acao_hud("procurar")
-			KEY_C: _acao_hud("comer")
+			KEY_C: _acao_hud("descansar")
 			KEY_T: if not fim: _arsenal_teste()
 			KEY_I: _acao_hud("ficha")
 			KEY_V: _alternar_dados()   # D move a câmera
@@ -1252,17 +1257,21 @@ func _passar_turno() -> void:
 		if _acesas().is_empty(): txt += " [color=#ff7a5a]Nenhuma tocha acesa.[/color]"
 		_atualizar_visao()
 	_registrar(txt)
+	_atualizar_cansaco()
 	if turno % 2 == 0:
+		if descansando and descanso_selado:
+			_secreto("Monstros errantes: a sala está selada; ninguém entra."); return
 		var m: Dictionary = MOV.modos[modo]
-		var chance := int(m.errantes_em_6)
+		var chance := 1 if descansando else int(m.errantes_em_6)   # parados: 1 em 6
 		var r := Dados.d(6)
 		var faixa := "1" if chance == 1 else "1–%d" % chance
 		# O teste de errantes é do mestre: o jogador só fica sabendo quando algo se ouve.
 		if r > chance:
-			_secreto("Monstros errantes (%s, %s em d6): %d → nada." % [str(m.nome).to_lower(), faixa, r])
+			_secreto("Monstros errantes (%s, %s em d6): %d → nada." % ["descansando" if descansando else str(m.nome).to_lower(), faixa, r])
 			return
-		_secreto("Monstros errantes (%s, %s em d6): %d → vêm vindo." % [str(m.nome).to_lower(), faixa, r])
+		_secreto("Monstros errantes (%s, %s em d6): %d → vêm vindo." % ["descansando" if descansando else str(m.nome).to_lower(), faixa, r])
 		_registrar("[color=#ff9a6a]Passos ao longe…[/color]")
+		if descansando: descanso_interrompido = true
 		var ciente := true
 		if bool(m.furtivo):
 			var f := _rolar_furtividade()
@@ -1587,7 +1596,7 @@ func _montar_hud() -> void:
 	hud_ui.definir_grupo(grupo)
 	hud_ui.modo_pedido.connect(func(k): _mudar_modo(k))
 	hud_ui.acao_pedida.connect(_acao_hud)
-	hud_ui.estado_comer = estado_refeicao
+	hud_ui.estado_descanso = estado_descanso
 	hud_ui.acao_escolhida.connect(_acao_porta)
 	hud_ui.carta_escolhida.connect(_selecionar)
 	hud_ui.tocha_clicada.connect(_alternar_tocha)
@@ -1677,7 +1686,7 @@ func _acao_hud(acao: String) -> void:
 		"arsenal": if not fim: _arsenal_teste()
 		"ouvir": if not fim and not combate.ativo: _ouvir_aqui()
 		"procurar": if not fim and not combate.ativo and not portas.ocupado: procurar.procurar_sala()
-		"comer": if not fim and not combate.ativo and not portas.ocupado: refeicao()
+		"descansar": if not fim and not combate.ativo and not portas.ocupado and not descansando: pedir_descanso()
 		"ficha": _abrir_ficha(combate.vez if combate.ativo and combate.vez and combate.vez.lado == "grupo" else heroi)
 
 ## Teste (tecla T): quem lidera passa para a próxima arma do catálogo, para ver todos os estilos de luta.
@@ -1721,86 +1730,198 @@ func _usar_item(h: Node3D, item) -> void:
 				h.tocha_resto = TURNOS_POR_TOCHA
 				_registrar("%s acende uma tocha nova (6 turnos de luz)." % h.nome)
 			elif not h.tocha_acesa: _alternar_tocha(h); return
-		"rações":
-			if h.ficha.gastar("rações"): _registrar("%s come uma ração (restam %d)." % [h.nome, h.ficha.contar("rações")])
+		"rações", "pão":
+			_registrar("Comida só no descanso: o grupo para 1 hora numa sala (Descanso, tecla C).")
 		"poção de cura":
 			if h.ficha.gastar("poção de cura"): await beber_pocao(h, str(inf.get("cura", "1d6+1")))
 		_:
 			_registrar("[i]%s: o uso deste item entra com as habilidades.[/i]" % inf.nome)
 	_ficha_mudou(h)
 
-# ---------- refeição (comida cura, regra da casa de 30/11) ----------
+# ---------- descanso e comida (regra da casa, 30/11 e 01/12: data/regras/descanso.json) ----------
 
-func _regra_comida() -> Dictionary:
-	if COMIDA.is_empty(): COMIDA = JSON.parse_string(FileAccess.get_file_as_string("res://data/regras/comida.json"))
-	return COMIDA
+func _regra_descanso() -> Dictionary:
+	if DESCANSO.is_empty(): DESCANSO = JSON.parse_string(FileAccess.get_file_as_string("res://data/regras/descanso.json"))
+	return DESCANSO
 
 func _janela() -> int:
-	return turno / int(_regra_comida().janela_turnos)
+	return turno / int(_regra_descanso().janela_turnos)
 
-## Quantos itens `h` ainda pode comer nesta janela.
+## Hora de jogo do turno `t` ("4h00").
+func _hora_de(t: int) -> String:
+	return "%dh%02d" % [t * 10 / 60, t * 10 % 60]
+
+## PV de comida que `h` ainda pode comer nesta janela.
 func _pode_comer(h: Node3D) -> int:
-	var r := _regra_comida()
 	var c: Array = comeu.get(h.nome, [-1, 0])
-	var feitos: int = int(c[1]) if int(c[0]) == _janela() else 0
-	return int(r.max_por_janela) - feitos
+	return int(_regra_descanso().comida_max_pv) - (int(c[1]) if int(c[0]) == _janela() else 0)
 
 func _comida_no_grupo() -> int:
 	var n := 0
 	for h in vivos():
-		for id in _regra_comida().comidas: n += h.ficha.contar(str(id))
+		for id in _regra_descanso().comidas: n += h.ficha.contar(str(id))
 	return n
 
-## Tira 1 comida: da mochila de quem come; se não tiver, de alguém do grupo. Devolve o nome do item ("" = acabou).
-func _tirar_comida(h: Node3D) -> String:
+## Quanto `h` ainda cura de descanso nesta janela (0 se já curou).
+func _cura_natural(h: Node3D) -> int:
+	return 0 if int(curou_descansando.get(h.nome, -1)) == _janela() else int(_regra_descanso().cura_natural)
+
+## O que `h` come no descanso: [ids], sem passar do limite da janela. Conta a cura do descanso antes;
+## prefere ração quando falta 2 ou mais e pão quando falta 1. A comida sai de quem tem (dele primeiro).
+func _plano_comida(h: Node3D) -> Array:
+	var r := _regra_descanso()
+	var falta: int = h.pv_max - h.pv - mini(_cura_natural(h), h.pv_max - h.pv)
+	var espaco := _pode_comer(h)
+	var tem := {}
+	for id in r.comidas:
+		tem[id] = 0
+		for d in vivos(): tem[id] += d.ficha.contar(str(id))
+	for o in comida_reservada: tem[o] -= 1   # já planejada para outro do grupo
+	var out: Array = []
+	while falta > 0:
+		var escolha := ""
+		for id in r.comidas:   # maior primeiro (ração), se couber e não sobrar
+			var v := int(r.comidas[id])
+			if tem[id] > 0 and v <= espaco and v <= falta: escolha = id; break
+		if escolha == "":
+			for id in r.comidas:   # sobra um pouco, mas cura (ex.: só tem ração e falta 1)
+				var v := int(r.comidas[id])
+				if tem[id] > 0 and v <= espaco: escolha = id
+		if escolha == "": break
+		out.append(escolha); tem[escolha] -= 1
+		falta -= int(r.comidas[escolha]); espaco -= int(r.comidas[escolha])
+	return out
+
+## Tira 1 comida `id`: da mochila de quem come; se não tiver, de alguém do grupo.
+func _tirar_comida(h: Node3D, id: String) -> bool:
 	for dono in [h] + vivos():
-		for id in _regra_comida().comidas:
-			if dono.ficha.gastar(str(id)): return str(id)
-	return ""
+		if dono.ficha.gastar(id): return true
+	return false
 
-## Estado do botão: {pode, dica}. Só quem está ferido e ainda tem espaço na janela come.
-func estado_refeicao() -> Dictionary:
-	var r := _regra_comida()
-	var fim_janela := (_janela() + 1) * int(r.janela_turnos)
-	var prox := "%dh%02d" % [fim_janela * 10 / 60, fim_janela * 10 % 60]
-	var linhas: Array = []; var alguem := false
-	for h in vivos():
-		var falta: int = h.pv_max - h.pv; var resta := _pode_comer(h)
-		var est := "cheio até %s" % prox if resta <= 0 else ("sem fome (PV cheio)" if falta <= 0 else "pode comer %d" % mini(resta, ceili(float(falta) / float(r.pv_por_item))))
-		if resta > 0 and falta > 0: alguem = true
-		linhas.append("%s %d/%d PV · %s" % [h.nome, h.pv, h.pv_max, est])
-	var comida := _comida_no_grupo()
-	var pode: bool = alguem and comida > 0 and not combate.ativo and not fim
-	var por_que := "" if pode else (" Ninguém precisa ou pode comer agora." if not alguem else (" Não há comida no grupo." if comida == 0 else ""))
-	return {"pode": pode, "dica": "O grupo para 1 turno (10 min) para comer. %d PV por item, até %d itens por pessoa a cada %d h de jogo. Comida no grupo: %d.%s\n%s" % [
-		int(r.pv_por_item), int(r.max_por_janela), int(r.janela_turnos) / 6, comida, por_que, "\n".join(linhas)]}
+## Turnos até o cansaço (0 ou menos = cansado).
+func _turnos_ate_cansar() -> int:
+	return int(_regra_descanso().exigido_a_cada) - (turno - ultimo_descanso)
 
-## Ação de grupo: todos que estão feridos comem o que precisam (até o limite da janela); passa 1 turno.
-func refeicao() -> void:
-	if not estado_refeicao().pode: return
-	var r := _regra_comida()
-	_registrar("O grupo para e come (1 turno).")
+func _atualizar_cansaco() -> void:
+	var c := _turnos_ate_cansar() <= 0
+	for h in herois_todos:
+		if is_instance_valid(h): h.cansado = c
+	if c and not _avisou_cansaco:
+		_avisou_cansaco = true
+		_registrar("[color=#ff9a6a]O grupo está cansado:[/color] %s no ataque e no dano até descansar (Descanso, tecla C)." % str(int(_regra_descanso().penalidade_cansado)).replace("-", "−"))
+		hud_ui.refazer()
+
+## Saídas da área: "selada" se toda passagem para fora é porta barrada (pregada, trancada ou secreta).
+func _sala_selada(area: String) -> bool:
+	for c in grade.area:
+		if grade.area[c] != area: continue
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var v: Vector2i = c + d
+			if grade.area_de(v) == area or not grade.chao(v): continue
+			var pt: Dictionary = grade.porta_entre(c, v)
+			if not pt.is_empty():
+				if not grade.porta_barrada.has(pt.id): return false
+			elif grade.passa_reto(c, v, true): return false
+	return true
+
+## Estado do botão Descanso: {pode, dica}.
+func estado_descanso() -> Dictionary:
+	var r := _regra_descanso()
+	var area: String = grade.area_de(heroi.celula) if is_instance_valid(heroi) else ""
+	var tipo := str(grade.tipo.get(area, ""))
+	var por_que := ""
+	if fim: por_que = "O jogo acabou."
+	elif combate.ativo: por_que = "Não dá para descansar em combate."
+	elif cena and cena.ativa: por_que = "Agora não."
+	elif not tipo in r.tipos_area: por_que = "Só dá para descansar numa sala (aqui é %s)." % (tipo if tipo != "" else "passagem")
+	elif vivos().any(func(h): return grade.area_de(h.celula) != area): por_que = "O grupo todo precisa estar na mesma sala."
+	elif monstros_vivos().any(func(m): return grade.area_de(m.celula) == area): por_que = "Há monstros na sala."
+	var falta := _turnos_ate_cansar()
+	var linhas: Array = []
+	linhas.append("[color=#ff9a6a]Cansados:[/color] %s no ataque e no dano." % str(int(r.penalidade_cansado)).replace("-", "−") if falta <= 0 else "Cansaço em %d turnos (às %s)." % [falta, _hora_de(turno + falta)])
+	if por_que == "":
+		linhas.append("Sala selada: sem monstros errantes." if _sala_selada(area) else "Portas ou passagens abertas: monstros errantes podem interromper (1 em 6 a cada 2 turnos). Pregue as portas para selar.")
+	comida_reservada = []
 	for h in vivos():
-		var resta := _pode_comer(h)
-		var falta: int = h.pv_max - h.pv
-		if falta <= 0: continue
-		if resta <= 0:
-			_registrar("%s já está cheio: só volta a comer na próxima janela." % h.nome); continue
-		var quer := mini(resta, ceili(float(falta) / float(r.pv_por_item)))
-		var comidos := {}; var n := 0
-		for k in quer:
-			var id := _tirar_comida(h)
-			if id == "": break
-			comidos[id] = int(comidos.get(id, 0)) + 1; n += 1
-		if n == 0: continue
-		var c: Array = comeu.get(h.nome, [-1, 0])
-		comeu[h.nome] = [_janela(), (int(c[1]) if int(c[0]) == _janela() else 0) + n]
-		var antes: int = h.pv
-		h.pv = mini(h.pv + n * int(r.pv_por_item), h.pv_max)
-		var oque := ", ".join(comidos.keys().map(func(k): return "%d × %s" % [comidos[k], str(Ficha.info({"id": k, "qtd": 1}).get("nome", k)).to_lower()]))
-		_registrar("%s come %s: +%d PV (%d/%d)%s." % [h.nome, oque, h.pv - antes, h.pv, h.pv_max, "" if _pode_comer(h) > 0 else "; agora está cheio"])
-		h.atualizar_rotulo(); _ficha_mudou(h)
-	_passar_turno()
+		var cura := mini(_cura_natural(h), h.pv_max - h.pv)
+		var plano := _plano_comida(h); comida_reservada.append_array(plano)
+		var come := 0
+		for id in plano: come += int(r.comidas[id])
+		var partes: Array = []
+		if cura > 0: partes.append("+%d PV descansando" % cura)
+		if not plano.is_empty(): partes.append("come %s (+%d)" % [_nomes_comida(plano), mini(come, h.pv_max - h.pv - cura)])
+		elif h.pv + cura < h.pv_max: partes.append("cheio até %s" % _hora_de((_janela() + 1) * int(r.janela_turnos)) if _pode_comer(h) <= 0 else "sem comida")
+		linhas.append("%s %d/%d PV%s" % [h.nome, h.pv, h.pv_max, (" · " + ", ".join(partes)) if not partes.is_empty() else ""])
+	comida_reservada = []
+	var dica := "O grupo descansa 1 hora (%d turnos) nesta sala: as tochas acesas queimam o tempo todo. Tira o cansaço e cura %d PV (uma vez a cada %d h). Comida só no descanso: ração %d PV, pão %d PV, até %d PV por pessoa a cada %d h. Comida no grupo: %d." % [
+		int(r.turnos), int(r.cura_natural), int(r.janela_turnos) / 6, int(r.comidas.get("rações", 2)), int(r.comidas.get("pão", 1)), int(r.comida_max_pv), int(r.janela_turnos) / 6, _comida_no_grupo()]
+	if por_que != "": dica += "\n[color=#ff9a6a]%s[/color]" % por_que
+	return {"pode": por_que == "", "dica": dica + "\n" + "\n".join(linhas), "linhas": linhas}
+
+func _nomes_comida(ids: Array) -> String:
+	var conta := {}
+	for id in ids: conta[id] = int(conta.get(id, 0)) + 1
+	const NOMES := {"rações": ["ração", "rações"], "pão": ["pão", "pães"]}
+	var partes: Array = conta.keys().map(func(k):
+		var n: Array = NOMES.get(k, [str(k), str(k)])
+		return "%d %s" % [conta[k], n[0] if conta[k] == 1 else n[1]])
+	return " e ".join(partes)
+
+## Botão Descanso: caixa com o que vai acontecer e a escolha de comer ou não.
+func pedir_descanso() -> void:
+	var e := estado_descanso()
+	if not e.pode: _registrar(str(e.dica).get_slice("\n", 1)); return
+	hud_ui.dialogo("Descanso · 1 hora", "\n".join(e.linhas), [
+		{"id": "comer", "texto": "Descansar e comer", "dica": "Cada um come o que precisa (ração 2 PV, pão 1 PV), sem passar do limite."},
+		{"id": "so", "texto": "Descansar sem comer", "dica": "Guarda a comida; só tira o cansaço e cura o PV do descanso."},
+		{"id": "nao", "texto": "Agora não"}],
+		func(id): if id != "nao": descansar(id == "comer"))
+
+## Descanso de 1 h. Interrompido por errantes: não tira o cansaço nem cura (a comida comida fica).
+func descansar(comer: bool) -> void:
+	if not estado_descanso().pode or descansando: return
+	var r := _regra_descanso()
+	var area: String = grade.area_de(heroi.celula)
+	var selada := _sala_selada(area)
+	var jan := _janela()
+	descansando = true; descanso_selado = selada; descanso_interrompido = false
+	for h in vivos(): h.parar(); h.tocar_anim("ajoelhar")
+	_registrar("O grupo se senta para descansar (1 hora)%s." % ("; a sala está selada" if selada else ""))
+	if comer:
+		for h in vivos():
+			var plano := _plano_comida(h)
+			var comidos: Array = []; var pv_comida := 0
+			for id in plano:
+				if _tirar_comida(h, id): comidos.append(id); pv_comida += int(r.comidas[id])
+			if comidos.is_empty(): continue
+			var c: Array = comeu.get(h.nome, [-1, 0])
+			comeu[h.nome] = [jan, (int(c[1]) if int(c[0]) == jan else 0) + pv_comida]
+			var antes: int = h.pv
+			h.pv = mini(h.pv + pv_comida, h.pv_max)
+			_registrar("%s come %s: +%d PV (%d/%d)%s." % [h.nome, _nomes_comida(comidos), h.pv - antes, h.pv, h.pv_max, "" if _pode_comer(h) > 0 else "; agora está cheio"])
+			h.atualizar_rotulo(); _ficha_mudou(h)
+	for i in int(r.turnos):
+		await get_tree().create_timer(0.35).timeout
+		_passar_turno()
+		if descanso_interrompido or combate.ativo or fim: break
+	descansando = false
+	for h in vivos():
+		if not h.andando(): h.tocar("parado", 0.4)
+	if descanso_interrompido or combate.ativo:
+		_registrar("[color=#ff9a6a]O descanso é interrompido:[/color] não tira o cansaço nem cura.")
+	elif not fim:
+		ultimo_descanso = turno; _avisou_cansaco = false
+		for h in herois_todos:
+			if is_instance_valid(h): h.cansado = false
+		var curas: Array = []
+		for h in vivos():
+			if int(curou_descansando.get(h.nome, -1)) == jan or h.pv >= h.pv_max: continue
+			var antes: int = h.pv
+			h.pv = mini(h.pv + int(r.cura_natural), h.pv_max); curou_descansando[h.nome] = jan
+			curas.append("%s +%d (%d/%d)" % [h.nome, h.pv - antes, h.pv, h.pv_max])
+			h.atualizar_rotulo(); _ficha_mudou(h)
+		_registrar("O grupo descansou: o cansaço passa%s. Próximo descanso até as %s." % [
+			(". PV: " + ", ".join(curas)) if not curas.is_empty() else "", _hora_de(turno + int(r.exigido_a_cada))])
 	hud_ui.refazer()
 
 ## Bebe uma poção de cura (o item já saiu da ficha): anima, toca o som e cura `cura` PV (sem passar do máximo).
@@ -2690,20 +2811,46 @@ func _linha_de_comando() -> void:
 		for h in grupo:   # o que cada um carrega (itens dados pelas cenas)
 			var its: Array = (h.ficha.cinto + h.ficha.mochila).filter(func(x): return x != null).map(func(x): return "%s×%d" % [x.id, int(x.qtd)])
 			print("EVENTOS itens %s: %s" % [h.nome, ", ".join(its) if not its.is_empty() else "nada"])
-	elif teste == "comer":
-		# Refeição: feridos comem até o limite da janela; depois ficam cheios; na janela seguinte, comem de novo.
-		for h in grupo: h.pv = maxi(h.pv_max - 3, 1)
-		grupo[0].ficha.receber("pão", 6); grupo[1].ficha.receber("pão", 1)
+	elif teste == "descanso" or teste == "descanso_errantes":
+		# Descanso: come (ração 2, pão 1, até 3 PV por janela) e cura 1 PV por janela; tira o cansaço.
+		# Selado (portas pregadas): sem errantes. Sem selar (descanso_errantes, --dados=1): interrompido.
+		for h in grupo: h.pv = maxi(h.pv_max - 5, 1)
+		grupo[0].ficha.receber("pão", 2); grupo[1].ficha.receber("rações", 3)
+		var area: String = grade.area_de(heroi.celula)
 		var conta := func(): return ", ".join(vivos().map(func(h): return "%s %d/%d" % [h.nome, h.pv, h.pv_max]))
-		print("COMER antes: ", conta.call(), " · comida ", _comida_no_grupo(), " · pode=", estado_refeicao().pode)
-		await refeicao()
-		print("COMER 1ª: ", conta.call(), " · comida ", _comida_no_grupo(), " · pode=", estado_refeicao().pode, " · turno ", turno)
-		await refeicao()
-		print("COMER 2ª (mesma janela): ", conta.call(), " · pode=", estado_refeicao().pode)
-		turno = int(_regra_comida().janela_turnos) * (_janela() + 1)
-		print("COMER janela nova: pode=", estado_refeicao().pode)
-		await refeicao()
-		print("COMER 3ª: ", conta.call(), " · comida ", _comida_no_grupo())
+		var e0 := estado_descanso()
+		print("DESCANSO área %s (%s) pode=%s selada=%s" % [area, grade.tipo.get(area, "?"), e0.pode, _sala_selada(area)])
+		for l in e0.linhas: print("DESCANSO plano: ", l)
+		if teste == "descanso_errantes":
+			await descansar(true)
+			print("DESCANSO errantes: interrompido=%s turno=%d ultimo=%d · %s" % [descanso_interrompido, turno, ultimo_descanso, conta.call()])
+		else:
+			var minhas: Array = []
+			for c in grade.area:
+				if grade.area[c] != area: continue
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var pt: Dictionary = grade.porta_entre(c, c + d)
+					if not pt.is_empty() and not minhas.has(pt):
+						minhas.append(pt); portas.de(pt).estado = "pregada"; portas.de(pt).pregou_grupo = true; grade.barrar_porta(pt, true)
+			print("DESCANSO pregou %d portas · selada=%s" % [minhas.size(), _sala_selada(area)])
+			await descansar(true)
+			print("DESCANSO 1º: %s · turno %d · pão %d rações %d · interrompido=%s" % [conta.call(), turno, grupo[0].ficha.contar("pão"), grupo[1].ficha.contar("rações"), descanso_interrompido])
+			ultimo_descanso = turno - int(_regra_descanso().exigido_a_cada) + 1
+			_passar_turno()
+			print("DESCANSO cansado=%s penalidade=%d" % [heroi.cansado, Combate.penalidade_cansaco(heroi)])
+			await descansar(true)
+			print("DESCANSO 2º (mesma janela): %s · cansado=%s" % [conta.call(), heroi.cansado])
+			if not minhas.is_empty():
+				var pt: Dictionary = minhas[0]
+				print("DESCANSO opções da porta: ", portas.opcoes(pt, heroi).map(func(o): return o.id))
+				await portas._despregar(pt, heroi)
+				print("DESCANSO despregou %s: estado=%s barrada=%s selada=%s" % [pt.id, portas.de(pt).estado, grade.porta_barrada.has(pt.id), _sala_selada(area)])
+	elif teste == "descanso_tela":   # captura: a caixa do descanso e o balão do botão
+		for h in grupo: h.pv = maxi(h.pv_max - 5, 1)
+		grupo[0].ficha.receber("pão", 2); grupo[1].ficha.receber("rações", 3)
+		ultimo_descanso = -30; _passar_turno(); hud_ui.refazer()
+		pedir_descanso()
+		await get_tree().create_timer(1.0).timeout
 	elif teste == "deitar":
 		# Pose de deitado (cena do carcereiro): o grupo deita, foto de perto; --levantar levanta de novo.
 		camera.alvo = heroi.position; camera.distancia = 5.0; camera.inclinacao = 40.0; camera.guinada = -30.0

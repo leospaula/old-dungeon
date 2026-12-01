@@ -1,0 +1,11 @@
+{
+  "_doc": "Regra da casa (Leonardo, 30/11 e 01/12): descanso e comida. Ação de grupo 'Descanso' (tecla C), fora de combate, só numa área dos 'tipos_area' com o grupo todo nela e sem monstros. Dura 'turnos' turnos (1 h): as tochas acesas queimam e, se alguma porta ou passagem da sala estiver aberta, rola monstros errantes como sempre (1 em 6 a cada 2 turnos); se vierem, o descanso é interrompido e não vale (a comida já comida fica). Sala selada (toda saída é porta pregada, trancada ou secreta): sem errantes. Cansaço: quem passa 'exigido_a_cada' turnos sem descansar fica cansado (ataque e dano 'penalidade_cansado') até descansar. Descanso completo: tira o cansaço e cura 'cura_natural' PV, uma vez por janela de 'janela_turnos' turnos (24 = 4 h). Comida só no descanso: cada item cura o valor em 'comidas', até 'comida_max_pv' PV de comida por pessoa por janela.",
+  "turnos": 6,
+  "exigido_a_cada": 24,
+  "penalidade_cansado": -1,
+  "janela_turnos": 24,
+  "cura_natural": 1,
+  "comida_max_pv": 3,
+  "comidas": {"rações": 2, "pão": 1},
+  "tipos_area": ["sala", "caverna", "cela", "prisao"]
+}

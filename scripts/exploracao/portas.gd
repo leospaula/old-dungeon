@@ -79,10 +79,15 @@ func opcoes(pt: Dictionary, q: Node) -> Array:
 		if not f.ladrao(): o.texto = "Desarmar armadilha · só ladrão"; o.dica = "Só o ladrão desarma armadilhas."
 		else: o.dica = "Se falhar, a armadilha dispara."
 		out.append(o)
-	var pr := {"id": "pregar", "texto": "Pregar · 1 turno", "dica": "Martelo e pregos: ninguém abre sem forçar, e os monstros não passam.", "ativo": true}
-	if f.contar("martelo e pregos") <= 0: pr.ativo = false; pr.dica = "%s não tem martelo e pregos." % q.nome
-	elif str(e.estado) == "pregada": pr.ativo = false; pr.dica = "Já está pregada."
-	out.append(pr)
+	if str(e.estado) == "pregada" and bool(e.get("pregou_grupo", false)):
+		var dp := {"id": "despregar", "texto": "Despregar · 1 turno", "dica": "Martelo e pregos: arranca os pregos que o grupo pôs, sem arrombar.", "ativo": true}
+		if f.contar("martelo e pregos") <= 0: dp.ativo = false; dp.dica = "%s não tem martelo e pregos: só forçando." % q.nome
+		out.append(dp)
+	else:
+		var pr := {"id": "pregar", "texto": "Pregar · 1 turno", "dica": "Martelo e pregos: ninguém abre sem forçar, e os monstros não passam. Uma sala com todas as portas pregadas fica selada para o descanso. Depois, quem tiver martelo e pregos desprega sem arrombar.", "ativo": true}
+		if f.contar("martelo e pregos") <= 0: pr.ativo = false; pr.dica = "%s não tem martelo e pregos." % q.nome
+		elif str(e.estado) == "pregada": pr.ativo = false; pr.dica = "Já está pregada."
+		out.append(pr)
 	return out
 
 func _chance_forcar(e: Dictionary, f) -> int:
@@ -105,6 +110,7 @@ func agir(pt: Dictionary, q: Node3D, acao: String) -> void:
 			"armadilha": await _procurar(pt, q)
 			"desarmar": await _desarmar(pt, q)
 			"pregar": await _pregar(pt, q)
+			"despregar": await _despregar(pt, q)
 		if is_instance_valid(q) and q.vivo() and not q.andando(): q.tocar("parado", 0.4)
 	ocupado = false
 	ex._checar_avistamento()
@@ -143,7 +149,7 @@ func tentar_abrir(pt: Dictionary, q: Node3D) -> bool:
 	match str(e.estado):
 		"emperrada", "trancada", "pregada":
 			e.sabe = str(e.estado)
-			var dica: String = {"emperrada": "dá para forçar", "trancada": "um ladrão pode abrir a fechadura, ou dá para forçar", "pregada": "só forçando"}[e.estado]
+			var dica: String = {"emperrada": "dá para forçar", "trancada": "um ladrão pode abrir a fechadura, ou dá para forçar", "pregada": "dá para despregar com martelo e pregos, ou forçar" if bool(e.get("pregou_grupo", false)) else "só forçando"}[e.estado]
 			if bool(e.get("inquebravel", false)): dica = "barras grossas de ferro; só com a chave"
 			var oque := "a grade" if str(pt.get("tipo", "")) in ["grade", "cela"] else "a porta %s" % pt.id
 			ex._registrar("%s empurra %s: está [b]%s[/b] (%s)." % [q.nome, oque, e.estado, dica])
@@ -302,8 +308,20 @@ func _pregar(pt: Dictionary, q: Node3D) -> void:
 	var e := de(pt)
 	await _animar(q, "ajoelhar", 0.0, 0.7)
 	ex._gastar_tempo(1.0)
-	e.estado = "pregada"; e.sabe = "pregada"; ex.grade.barrar_porta(pt, true)
+	e.estado = "pregada"; e.sabe = "pregada"; e.pregou_grupo = true; ex.grade.barrar_porta(pt, true)
 	ex._registrar("%s prega a porta %s: ninguém passa por ela sem forçar." % [q.nome, pt.id])
+	await _marteladas()
+
+## Despregar (só a porta que o grupo pregou): volta a ser uma porta fechada comum. Faz o mesmo barulho.
+func _despregar(pt: Dictionary, q: Node3D) -> void:
+	var e := de(pt)
+	await _animar(q, "ajoelhar", 0.0, 0.7)
+	ex._gastar_tempo(1.0)
+	e.estado = "fechada"; e.sabe = ""; e.erase("pregou_grupo"); ex.grade.barrar_porta(pt, false)
+	ex._registrar("%s arranca os pregos da porta %s: ela volta a abrir." % [q.nome, pt.id])
+	await _marteladas()
+
+func _marteladas() -> void:
 	ex._registrar("[i]As marteladas ecoam.[/i]")
 	var rb := Dados.d(6)
 	ex._secreto("Marteladas atraem errantes: d6 %d contra 1 → %s" % [rb, "sim" if rb == 1 else "não"])

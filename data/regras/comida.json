@@ -1,7 +1,0 @@
-{
-  "_doc": "Regra da casa (Leonardo, 30/11): comida cura. Ação de grupo 'Refeição' (tecla C): gasta 1 turno de exploração (10 min, com teste de errantes como qualquer turno), fora de combate. Cada um come o que precisa para recuperar PV, 1 PV por item, até 'max_por_janela' itens por janela de 'janela_turnos' turnos (24 turnos = 4 horas de jogo). Quem já comeu o limite da janela está cheio até a próxima. A comida sai da mochila de quem come; se acabar, de quem tiver no grupo. Diferente do descanso (a decidir).",
-  "pv_por_item": 1,
-  "max_por_janela": 2,
-  "janela_turnos": 24,
-  "comidas": ["pão", "rações"]
-}

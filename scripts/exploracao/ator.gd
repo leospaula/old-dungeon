@@ -34,6 +34,7 @@ var moral := 12
 var xp := 0
 var fugindo := false
 var no_combate := false   # ligado pelo combate enquanto ele dura
+var cansado := false     # personagem sem descanso há muito tempo: penalidade no ataque e no dano (descanso.json)
 var desacordado := false  # caiu a 0 PV numa luta (personagem ou aliado): acorda com 1 PV se o grupo vencer
 var perto_de_inimigo: Callable   # (ator) -> bool, dado pelo combate: até 3 casas de um inimigo vivo
 var infravisao_m := 0.0

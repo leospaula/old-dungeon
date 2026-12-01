@@ -336,6 +336,8 @@ func _atacar(a: Node, alvo: Node, distancia := false) -> void:
 	# Rola antes: o d20 aparece girando sobre o atacante enquanto ele arma o golpe.
 	var faixa := _faixa(a, alvo) if distancia else -1
 	var mod: int = (a.dist_mod + Sistema.ajuste_faixa(faixa)) if distancia else a.mod_acerto
+	var cansaco: int = penalidade_cansaco(a)
+	mod += cansaco
 	var at: Dictionary = Sistema.atacar(a.thac0, alvo.ca, mod)
 	var r: int = at.r; var precisa: int = at.precisa; var total: int = at.total
 	var acerta: bool = at.acerta
@@ -360,12 +362,14 @@ func _atacar(a: Node, alvo: Node, distancia := false) -> void:
 		await a.animar_golpe(alvo, golpe)
 	if not is_instance_valid(alvo): return
 	var mod_txt := (" %+d = %d" % [mod, total]) if mod != 0 else ""
+	if cansaco != 0: mod_txt += " (cansado)"
 	var acao := ("atira (%s, %s) em" % [a.dist_arma, ["curta", "média", "longa"][faixa]]) if distancia else "ataca"
 	var txt := "%s %s %s: d20 [b]%d[/b]%s (precisa %d) → " % [_nome(a), acao, _nome(alvo), r, mod_txt, precisa]
 	var topo: Vector3 = alvo.global_position + Vector3(0, alvo.altura_texto(), 0)
 	var no_grupo: bool = alvo.lado == "grupo"
 	if acerta:
 		var expr: String = a.dist_dano if distancia else a.dano + (("%+d" % a.mod_dano) if a.mod_dano != 0 else "")
+		if cansaco != 0: expr += "%+d" % cansaco
 		var dd := Dados.detalhar(expr)
 		var dano := maxi(Sistema.dano_minimo(), int(dd.total))
 		alvo.pv -= dano
@@ -411,6 +415,11 @@ func _atacar(a: Node, alvo: Node, distancia := false) -> void:
 	await get_tree().create_timer(0.55).timeout
 	if is_instance_valid(a) and a.vivo(): a.tocar("parado")
 	mudou.emit()
+
+## Cansaço (regra da casa, data/regras/descanso.json): quem não descansa leva a penalidade no ataque e no dano.
+static func penalidade_cansaco(a: Node) -> int:
+	if not bool(a.get("cansado")): return 0
+	return int(JSON.parse_string(FileAccess.get_file_as_string("res://data/regras/descanso.json")).penalidade_cansado)
 
 ## Som do golpe que acerta: lâmina corta; porrete, maça, chicote, mãos e projéteis batem.
 func _som_golpe(a: Node, distancia: bool) -> String:

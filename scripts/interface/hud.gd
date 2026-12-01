@@ -133,6 +133,7 @@ func _carta(h: Node) -> Dictionary:
 static func condicoes(h: Node) -> Array:
 	var out := []
 	if h.get_meta("no_fosso", false): out.append(["no fosso", "Caiu no fosso: precisa sair (sozinho, com ajuda) antes de andar"])
+	if bool(h.get("cansado")) and h.vivo(): out.append(["cansado", "Muito tempo sem descansar: −1 no ataque e no dano até o grupo descansar (Descanso, tecla C)"])
 	return out
 
 ## estados: heroi -> texto curto à direita do nome ("sua vez", "já agiu"…); vez: quem age agora.
@@ -218,13 +219,13 @@ func atalho(tecla: String) -> bool:
 			return true
 	return false
 
-var _btn_comer: Control = null
-var estado_comer: Callable   # () -> {pode, dica}: o jogo diz se dá para fazer a refeição agora
+var _btn_descanso: Control = null
+var estado_descanso: Callable   # () -> {pode, dica}: o jogo diz se dá para descansar agora
 
-func _estado_comer() -> void:
-	if not is_instance_valid(_btn_comer) or not estado_comer.is_valid(): return
-	var e: Dictionary = estado_comer.call()
-	_btn_comer.disabled = not bool(e.pode); _btn_comer.balao_texto = str(e.dica)
+func _estado_descanso() -> void:
+	if not is_instance_valid(_btn_descanso) or not estado_descanso.is_valid(): return
+	var e: Dictionary = estado_descanso.call()
+	_btn_descanso.disabled = not bool(e.pode); _btn_descanso.balao_texto = str(e.dica)
 
 func _barra_exploracao(modos: Dictionary, modo: String, lider: Node) -> void:
 	_limpar_barra()
@@ -248,9 +249,9 @@ func _barra_exploracao(modos: Dictionary, modo: String, lider: Node) -> void:
 	var pr := _med("Procurar", "", "procurar", "P", str(hab.get("Achar porta secreta", "")), "Procurar nesta área",
 		"Todos desta área vasculham paredes e chão: portas secretas (%s) e armadilhas de sala (%s). 1 turno por trecho de 3 m de parede, repartido entre quem procura. Rolagens secretas; cada um, uma vez por área." % [hab.get("Achar porta secreta", "?"), "2 em 6" if quem and str(quem.ficha.p.classe) == "anao" else "1 em 6"])
 	pr.pressed.connect(func(): acao_pedida.emit("procurar"))
-	_btn_comer = _med("Refeição", "", "racao", "C", "", "Refeição", "O grupo para 1 turno para comer.")
-	_btn_comer.pressed.connect(func(): acao_pedida.emit("comer"))
-	_estado_comer()
+	_btn_descanso = _med("Descanso", "", "descansar", "C", "", "Descanso", "O grupo descansa 1 hora numa sala.")
+	_btn_descanso.pressed.connect(func(): acao_pedida.emit("descansar"))
+	_estado_descanso()
 	var fi := _med("Ficha", "", "bolsa-moedas", "I", "", "Livro da ficha", "Atributos, habilidades, magias, equipamento e diário.")
 	fi.pressed.connect(func(): acao_pedida.emit("ficha"))
 	_filete()
@@ -621,7 +622,7 @@ func atualizar_exploracao(modos: Dictionary, modo: String, relogio: Dictionary, 
 	if _modo_barra != chave:
 		_modo_barra = chave; _barra_exploracao(modos, modo, lider)
 	_barra_titulo.text = ""
-	_estado_comer()
+	_estado_descanso()
 	_canto_relogio(relogio)
 	_atualizar_dica({})
 	_atualizar_cartas(null, lider, luz_txt, {})
