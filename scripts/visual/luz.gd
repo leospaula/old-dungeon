@@ -115,6 +115,12 @@ func tochas_automaticas(raiz: Node3D, layout_path: String, areas: Array, por_are
 			_tocha(raiz, pos, Vector3(-d.x, 0, -d.y))
 			tochas_cel.append(c)
 
+## Tocha de parede numa casa, na parede do lado `d` (direção para fora da casa: (0,-1) = norte).
+func tocha_em(raiz: Node3D, c: Vector2i, d: Vector2i) -> void:
+	var pos := Vector3((c.x + 0.5 + d.x * 0.5) * CEL - d.x * 0.2, 2.0, (c.y + 0.5 + d.y * 0.5) * CEL - d.y * 0.2)
+	_tocha(raiz, pos, Vector3(-d.x, 0, -d.y))
+	tochas_cel.append(c)
+
 ## Bordas entre áreas que não são parede: portas ([casa, casa]), aberturas e grades fixas ([área, área]).
 func _passagens(L: Dictionary) -> Dictionary:
 	var out := {}
@@ -211,12 +217,27 @@ func _tocha(raiz: Node3D, pos: Vector3, dentro: Vector3) -> void:
 	luz.light_energy = 2.1; luz.omni_range = 8.5; luz.omni_attenuation = 1.6; t.add_child(luz)
 	_sombra_suave(luz)
 	tochas.append(luz)
+	_fuligem(t, dentro)
 	var f := CPUParticles3D.new(); f.position = pos_chama + Vector3(0, 0.25, 0); f.amount = 8; f.lifetime = 1.6; f.direction = Vector3.UP; f.spread = 25
 	f.initial_velocity_min = 0.3; f.initial_velocity_max = 0.8; f.gravity = Vector3(0, 0.2, 0); f.preprocess = 2.0
 	var qm := QuadMesh.new(); qm.size = Vector2(0.014, 0.014)
 	var fm := StandardMaterial3D.new(); fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	fm.albedo_color = Color(1.0, 0.55, 0.2); fm.emission_enabled = true; fm.emission = Color(1, 0.45, 0.1); fm.emission_energy_multiplier = 1.2
 	qm.material = fm; f.mesh = qm; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; t.add_child(f)
+
+## Mancha de fuligem na parede acima da tocha (decalque arte/final/decalques/fuligem.png).
+const FULIGEM := "res://arte/final/decalques/fuligem.png"
+func _fuligem(t: Node3D, dentro: Vector3) -> void:
+	if not ResourceLoader.exists(FULIGEM): return
+	var tex: Texture2D = load(FULIGEM)
+	var q := MeshInstance3D.new(); var qm := QuadMesh.new()
+	qm.size = Vector2(0.75, 0.75 * tex.get_height() / float(tex.get_width())); q.mesh = qm
+	var m := StandardMaterial3D.new(); m.albedo_texture = tex; m.roughness = 1.0
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS; m.albedo_color = Color(1, 1, 1, 0.85)
+	q.material_override = m; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	q.basis = Basis(Vector3.UP.cross(dentro), Vector3.UP, dentro)
+	q.position = -dentro * 0.165 + Vector3(0, 0.7, 0)   # a tocha fica 0,2 m para dentro; a parede, atrás
+	t.add_child(q)
 
 func _objeto(metalico: float, rugosidade: float, emissao := Color.BLACK, forca := 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/objeto_luz.gdshader")

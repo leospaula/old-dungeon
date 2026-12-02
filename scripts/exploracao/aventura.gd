@@ -5,6 +5,7 @@ extends RefCounted
 
 const PROPS_ARQ := "res://data/catalogos/props.json"
 const CEL := 1.5
+const Cenario = preload("res://scripts/visual/cenario.gd")
 
 var id := ""
 var d: Dictionary = {}
@@ -89,11 +90,13 @@ func colocar_props(raiz: Node3D) -> void:
 	var A: Dictionary = d.get("areas", {})
 	for a in A:
 		for pr in A[a].get("props", []):
-			colocar_prop(raiz, str(pr.tipo), str(a), str(pr.pos), int(pr.get("giro", 0)), str(pr.get("nome", "")))
+			var reg := colocar_prop(raiz, str(pr.tipo), str(a), str(pr.pos), int(pr.get("giro", 0)), str(pr.get("nome", "")), pr)
+			reg["ocultar"] = true   # só aparece depois que alguém do grupo viu a casa (ver atualizar_props)
 	grade._montar_astar()
 
 ## Um prop do catálogo na casa `pos` da área (também usado por cenas: passo "prop"). Devolve o registro.
-func colocar_prop(raiz: Node3D, tipo: String, a: String, pos: String, giro := 0, nome := "") -> Dictionary:
+## `pr`: o resto da entrada (lado, desloca, y_m, escala, cor…; ver scripts/visual/cenario.gd).
+func colocar_prop(raiz: Node3D, tipo: String, a: String, pos: String, giro := 0, nome := "", pr := {}) -> Dictionary:
 	var info: Dictionary = props_cat.get(tipo, {})
 	if info.is_empty():
 		push_warning("prop sem catálogo: %s" % tipo); return {}
@@ -106,15 +109,21 @@ func colocar_prop(raiz: Node3D, tipo: String, a: String, pos: String, giro := 0,
 		for x in w: cels.append(c0 + Vector2i(x, y))
 	if bool(info.get("bloqueia", false)):
 		for c in cels: grade.bloqueadas[c] = true
-	var no: Node3D = null
-	var m: Dictionary = info.get("modelo3d", {})
-	if m.has("arquivo") and ResourceLoader.exists(str(m.arquivo)):
-		no = load(str(m.arquivo)).instantiate()
-		no.scale = Vector3.ONE * float(m.get("escala", 1.0))
-		no.rotation_degrees.y = float(m.get("giro_modelo", 0.0)) - giro
-		no.position = Vector3((c0.x + w * 0.5) * CEL, 0.0, (c0.y + h * 0.5) * CEL)
+	var no: Node3D = Cenario.montar(info, pr, c0, w, h, giro)
+	if no:
 		no.name = "Prop_%s_%s" % [tipo, pos]
+		if str(info.get("comportamento", "")) == "rato":
+			no.set_script(load("res://scripts/visual/rato.gd")); no.set("ex", raiz)
 		raiz.add_child(no)
 	var reg := {"tipo": tipo, "area": a, "celulas": cels, "no": no, "nome": nome if nome != "" else str(info.get("nome", tipo))}
 	props_em_cena.append(reg)
 	return reg
+
+## Props de cenário só aparecem depois que alguém do grupo viu uma das casas deles (como as tochas).
+func atualizar_props(exploradas: Dictionary, mestre: bool) -> void:
+	for r in props_em_cena:
+		if not r.get("ocultar", false) or not is_instance_valid(r.no): continue
+		var visto := mestre
+		for c in r.celulas:
+			if exploradas.has(c): visto = true; break
+		r.no.visible = visto

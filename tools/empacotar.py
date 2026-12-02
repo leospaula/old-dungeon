@@ -51,6 +51,7 @@ def lista_base():
         base.append(f"arte/final/3d/norm/{glb}.glb")
     for cen in ["tocha-parede", "porta", "porta-dupla", "portao"]:   # cenário da masmorra (em toda parte)
         base.append(f"arte/final/3d/{cen}.glb")
+    base.append("arte/final/decalques/fuligem.png")   # mancha acima de toda tocha de parede (luz.gd)
     for b in ler("data/regras/animacoes.json")["bibliotecas"].values():   # bibliotecas de animação (uma por arquivo)
         base.append(b["arquivo"].replace("res://", ""))
     itens = ler("data/catalogos/itens.json")["itens"]
@@ -69,8 +70,9 @@ def listas_partes():
             lst = []
             for a in p.get("areas", []):
                 for pr in d.get("areas", {}).get(a, {}).get("props", []):
-                    arq = props.get(pr["tipo"], {}).get("modelo3d", {}).get("arquivo", "")
-                    if arq: lst.append(arq.replace("res://", ""))
+                    info = props.get(pr["tipo"], {})
+                    for arq in (info.get("modelo3d", {}).get("arquivo", ""), info.get("decalque", {}).get("textura", "")):
+                        if arq: lst.append(arq.replace("res://", ""))
             cri = ler("data/regras/animacoes.json")["criaturas"]
             for c in p.get("criaturas", []):
                 lst.append(cri[c]["modelo"].replace("res://", "") if c in cri else f"arte/final/3d/norm/{c}.glb")

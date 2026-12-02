@@ -116,7 +116,13 @@
     1
    ],
    "bloqueia": false,
-   "acoes": []
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/banco-comprido.glb",
+    "largura_m": 2.2,
+    "altura_m": 0.48,
+    "giro_modelo": 90
+   }
   },
   "cama": {
    "nome": "Cama de palha",
@@ -257,7 +263,11 @@
    "acoes": [
     "abrir",
     "revistar"
-   ]
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/barril.glb",
+    "altura_m": 1.0
+   }
   },
   "caixote": {
    "nome": "Caixote",
@@ -413,7 +423,14 @@
    "bloqueia": false,
    "acoes": [
     "pegar"
-   ]
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/chaveiro.glb",
+    "altura_m": 0.6,
+    "costas": "-x"
+   },
+   "montagem": "parede",
+   "y_m": 1.45
   },
   "balde": {
    "nome": "Balde",
@@ -423,7 +440,11 @@
     1
    ],
    "bloqueia": false,
-   "acoes": []
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/balde.glb",
+    "altura_m": 0.42
+   }
   },
   "carrinho-mina": {
    "nome": "Carrinho de mina",
@@ -633,16 +654,20 @@
    ]
   },
   "estandarte": {
-   "nome": "Estandarte",
-   "categoria": "decoracao",
+   "nome": "Estandarte rasgado",
+   "categoria": "decalque",
    "tamanho": [
     1,
     1
    ],
    "bloqueia": false,
-   "acoes": [
-    "examinar"
-   ]
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/estandarte.png",
+    "largura_m": 0.95,
+    "y_m": 1.85
+   }
   },
   "mosaico": {
    "nome": "Mosaico no chão",
@@ -730,6 +755,447 @@
    "modelo3d": {
     "arquivo": "res://arte/final/3d/cesta-paes.glb",
     "escala": 0.55
+   }
+  },
+  "trapos-palha": {
+   "nome": "Trapos e palha",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/trapos-palha.glb",
+    "largura_m": 1.2
+   }
+  },
+  "catre-cobertor": {
+   "nome": "Catre",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    2
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "revistar",
+    "descansar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/catre-cobertor.glb",
+    "largura_m": 1.9
+   }
+  },
+  "tigela-caneca": {
+   "nome": "Tigela e caneca",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/tigela-caneca.glb",
+    "largura_m": 0.38
+   }
+  },
+  "argolas-correntes": {
+   "nome": "Argolas na parede",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "examinar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/argolas-correntes.glb",
+    "altura_m": 0.7,
+    "costas": "-x"
+   },
+   "montagem": "parede",
+   "y_m": 1.6
+  },
+  "cadeira-carcereiro": {
+   "nome": "Cadeira do carcereiro",
+   "categoria": "mobilia",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/cadeira-carcereiro.glb",
+    "altura_m": 1.2
+   }
+  },
+  "prato-ossos": {
+   "nome": "Prato com ossos",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/prato-ossos.glb",
+    "largura_m": 0.45
+   }
+  },
+  "ninho-goblin": {
+   "nome": "Ninho de goblin",
+   "categoria": "caverna",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/ninho-goblin.glb",
+    "largura_m": 1.3
+   }
+  },
+  "ossos-soltos": {
+   "nome": "Ossos roídos",
+   "categoria": "caverna",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/ossos-soltos.glb",
+    "largura_m": 0.55
+   }
+  },
+  "rato": {
+   "nome": "Rato",
+   "categoria": "caverna",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/rato.glb",
+    "largura_m": 0.34
+   },
+   "comportamento": "rato"
+  },
+  "cascalho": {
+   "nome": "Pedras caídas",
+   "categoria": "estrutura",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/cascalho.glb",
+    "largura_m": 1.0
+   }
+  },
+  "pilha-equipamento": {
+   "nome": "Pilha de equipamento",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": true,
+   "acoes": [
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/pilha-equipamento.glb",
+    "largura_m": 1.35
+   }
+  },
+  "mesa-comprida": {
+   "nome": "Mesa comprida",
+   "categoria": "mobilia",
+   "tamanho": [
+    2,
+    1
+   ],
+   "bloqueia": true,
+   "acoes": [
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/mesa-comprida.glb",
+    "largura_m": 2.7,
+    "altura_m": 0.85
+   }
+  },
+  "restos-mesa": {
+   "nome": "Restos de jogo e comida",
+   "categoria": "mobilia",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/restos-mesa.glb",
+    "largura_m": 0.8
+   }
+  },
+  "suporte-bestas": {
+   "nome": "Suporte de bestas",
+   "categoria": "deposito",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "examinar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/suporte-bestas.glb",
+    "altura_m": 1.2,
+    "costas": "-x"
+   },
+   "montagem": "parede",
+   "y_m": 1.4
+  },
+  "brasao": {
+   "nome": "Brasão de pedra",
+   "categoria": "decoracao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "examinar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/brasao.glb",
+    "altura_m": 0.85,
+    "costas": "-x"
+   },
+   "montagem": "parede",
+   "y_m": 2.35
+  },
+  "tocha-apagada": {
+   "nome": "Tocha apagada",
+   "categoria": "luz",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "examinar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/tocha-parede.glb",
+    "altura_m": 0.9
+   },
+   "montagem": "parede",
+   "y_m": 2.0,
+   "efeito": "fumaca"
+  },
+  "poeira": {
+   "nome": "Poeira no ar",
+   "categoria": "efeito",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "efeito",
+   "efeito": "poeira"
+  },
+  "goteira": {
+   "nome": "Goteira",
+   "categoria": "efeito",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "efeito",
+   "efeito": "goteira"
+  },
+  "teia-canto": {
+   "nome": "Teia",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/teia-canto.png",
+    "largura_m": 1.1,
+    "y_m": 2.45
+   }
+  },
+  "limo": {
+   "nome": "Limo e umidade",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/limo.png",
+    "largura_m": 0.9,
+    "y_m": 1.35
+   }
+  },
+  "fuligem": {
+   "nome": "Fuligem",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/fuligem.png",
+    "largura_m": 0.7,
+    "y_m": 2.55
+   }
+  },
+  "rachadura": {
+   "nome": "Rachadura",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/rachadura.png",
+    "largura_m": 1.2,
+    "y_m": 1.6
+   }
+  },
+  "lajotas-quebradas": {
+   "nome": "Lajotas quebradas",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_chao",
+   "decalque": {
+    "textura": "res://arte/final/decalques/lajotas-quebradas.png",
+    "largura_m": 1.2
+   }
+  },
+  "palha-chao": {
+   "nome": "Palha no chão",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_chao",
+   "decalque": {
+    "textura": "res://arte/final/decalques/palha-chao.png",
+    "largura_m": 1.4
+   }
+  },
+  "riscos-dias": {
+   "nome": "Riscos na parede",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/riscos-dias.png",
+    "largura_m": 0.8,
+    "y_m": 1.15
+   }
+  },
+  "rabiscos-goblin": {
+   "nome": "Rabiscos de goblin",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/rabiscos-goblin.png",
+    "largura_m": 0.9,
+    "y_m": 0.75
+   }
+  },
+  "inscricao": {
+   "nome": "Inscrição gasta",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/inscricao.png",
+    "largura_m": 0.9,
+    "y_m": 1.75
+   }
+  },
+  "lista-presos": {
+   "nome": "Lista de presos",
+   "categoria": "decalque",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "montagem": "decalque_parede",
+   "decalque": {
+    "textura": "res://arte/final/decalques/lista-presos.png",
+    "largura_m": 0.6,
+    "y_m": 1.5
    }
   }
  }

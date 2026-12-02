@@ -66,14 +66,109 @@
      "pos": "A4"
     },
     {
-     "tipo": "catre",
+     "tipo": "catre-cobertor",
      "pos": "D4"
+    },
+    {
+     "tipo": "trapos-palha",
+     "pos": "C5",
+     "desloca": [
+      0,
+      0.2
+     ]
+    },
+    {
+     "tipo": "palha-chao",
+     "pos": "B5"
+    },
+    {
+     "tipo": "palha-chao",
+     "pos": "C3",
+     "giro": 90,
+     "escala": 0.8
+    },
+    {
+     "tipo": "balde",
+     "pos": "A3",
+     "desloca": [
+      -0.45,
+      0
+     ]
+    },
+    {
+     "tipo": "tigela-caneca",
+     "pos": "B4",
+     "desloca": [
+      -0.3,
+      0.3
+     ]
+    },
+    {
+     "tipo": "riscos-dias",
+     "pos": "A2",
+     "lado": "O"
+    },
+    {
+     "tipo": "argolas-correntes",
+     "pos": "D2",
+     "lado": "L"
+    },
+    {
+     "tipo": "limo",
+     "pos": "D3",
+     "lado": "L"
+    },
+    {
+     "tipo": "teia-canto",
+     "pos": "D5",
+     "lado": "S"
+    },
+    {
+     "tipo": "goteira",
+     "pos": "C4",
+     "desloca": [
+      0.2,
+      0.1
+     ]
+    },
+    {
+     "tipo": "rato",
+     "pos": "B5",
+     "desloca": [
+      0.2,
+      0.3
+     ]
     }
    ]
   },
   "2": {
    "luz": "iluminado",
-   "leitura": "Um vestíbulo estreito diante das celas, iluminado por tochas. Uma porta leva ao corredor."
+   "leitura": "Um vestíbulo estreito diante das celas, iluminado por tochas. Uma porta leva ao corredor.",
+   "props": [
+    {
+     "tipo": "chaveiro",
+     "pos": "C1",
+     "lado": "N"
+    },
+    {
+     "tipo": "lista-presos",
+     "pos": "A1",
+     "lado": "O"
+    },
+    {
+     "tipo": "teia-canto",
+     "pos": "A1",
+     "lado": "N"
+    },
+    {
+     "tipo": "prato-ossos",
+     "pos": "A2",
+     "desloca": [
+      -0.45,
+      0.25
+     ]
+    }
+   ]
   },
   "4": {
    "luz": "iluminado",
@@ -83,9 +178,180 @@
      "pos": "B2"
     },
     {
-     "tipo": "pilha-armaduras",
+     "tipo": "pilha-equipamento",
      "pos": "F5",
      "nome": "Pilha de equipamento"
+    },
+    {
+     "tipo": "cadeira-carcereiro",
+     "pos": "C3",
+     "desloca": [
+      -0.35,
+      -0.35
+     ],
+     "giro": 90
+    },
+    {
+     "tipo": "mesa-comprida",
+     "pos": "D4"
+    },
+    {
+     "tipo": "banco",
+     "pos": "D3",
+     "desloca": [
+      0,
+      0.35
+     ]
+    },
+    {
+     "tipo": "banco",
+     "pos": "D5",
+     "desloca": [
+      0,
+      -0.35
+     ]
+    },
+    {
+     "tipo": "restos-mesa",
+     "pos": "D4",
+     "desloca": [
+      0.75,
+      0
+     ],
+     "y_m": 0.85
+    },
+    {
+     "tipo": "barril",
+     "pos": "G1",
+     "desloca": [
+      0.3,
+      -0.3
+     ]
+    },
+    {
+     "tipo": "barril",
+     "pos": "G2",
+     "desloca": [
+      0.35,
+      -0.1
+     ],
+     "escala": 0.9
+    },
+    {
+     "tipo": "brasao",
+     "pos": "D1",
+     "lado": "N"
+    },
+    {
+     "tipo": "suporte-bestas",
+     "pos": "G3",
+     "lado": "L"
+    },
+    {
+     "tipo": "estandarte",
+     "pos": "D7",
+     "lado": "S"
+    },
+    {
+     "tipo": "cascalho",
+     "pos": "G7",
+     "desloca": [
+      0.3,
+      0.3
+     ]
+    },
+    {
+     "tipo": "rachadura",
+     "pos": "G6",
+     "lado": "L"
+    },
+    {
+     "tipo": "teia-canto",
+     "pos": "A7",
+     "lado": "O"
+    },
+    {
+     "tipo": "lajotas-quebradas",
+     "pos": "F2",
+     "giro": 90
+    },
+    {
+     "tipo": "rato",
+     "pos": "G6",
+     "desloca": [
+      0.2,
+      0.3
+     ]
+    },
+    {
+     "tipo": "poeira",
+     "pos": "D4",
+     "tamanho_m": [
+      9,
+      9
+     ]
+    }
+   ],
+   "tochas": [
+    {
+     "pos": "B7",
+     "lado": "S"
+    },
+    {
+     "pos": "F7",
+     "lado": "S"
+    }
+   ]
+  },
+  "3": {
+   "props": [
+    {
+     "tipo": "tocha-apagada",
+     "pos": "C1",
+     "lado": "N"
+    },
+    {
+     "tipo": "ninho-goblin",
+     "pos": "E1",
+     "desloca": [
+      0.15,
+      -0.15
+     ]
+    },
+    {
+     "tipo": "rabiscos-goblin",
+     "pos": "B1",
+     "lado": "N"
+    },
+    {
+     "tipo": "limo",
+     "pos": "C2",
+     "lado": "S"
+    },
+    {
+     "tipo": "ossos-soltos",
+     "pos": "B2",
+     "desloca": [
+      0,
+      0.35
+     ]
+    },
+    {
+     "tipo": "lajotas-quebradas",
+     "pos": "C2"
+    },
+    {
+     "tipo": "teia-canto",
+     "pos": "E1",
+     "lado": "L"
+    },
+    {
+     "tipo": "rato",
+     "pos": "D1",
+     "desloca": [
+      0,
+      -0.3
+     ]
     }
    ]
   }

@@ -678,6 +678,50 @@
        },
        "armadilha": {
         "$ref": "#/$defs/armadilha"
+       },
+       "lado": {
+        "enum": [
+         "N",
+         "S",
+         "L",
+         "O"
+        ],
+        "description": "Parede da casa onde o prop de parede ou o decalque fica (N = norte, linha de cima)."
+       },
+       "desloca": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Desloca o prop [x, z] em metros a partir do centro (ex.: para um canto)."
+       },
+       "y_m": {
+        "type": "number",
+        "description": "Altura em metros: centro do prop de parede/decalque, ou base de um prop de chão posto em cima de outro (mesa)."
+       },
+       "escala": {
+        "type": "number",
+        "description": "Multiplica o tamanho do catálogo."
+       },
+       "cor": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "Tinta [r, g, b, a] do decalque."
+       },
+       "tamanho_m": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Efeito poeira: área [x, z] em metros."
        }
       }
      }
@@ -767,6 +811,30 @@
      "type": "array",
      "items": {
       "type": "string"
+     }
+    },
+    "tochas": {
+     "type": "array",
+     "description": "Tochas de parede a mais (além das automáticas), para salas grandes.",
+     "items": {
+      "type": "object",
+      "required": [
+       "pos"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "pos": {
+        "$ref": "#/$defs/pos"
+       },
+       "lado": {
+        "enum": [
+         "N",
+         "S",
+         "L",
+         "O"
+        ]
+       }
+      }
      }
     }
    }

@@ -159,6 +159,11 @@ func _ready() -> void:
 	luz.configurar(self, $Masmorra, $Ambiente, heroi)
 	_acender(heroi)   # a primeira tocha já entra acesa, na mão de quem lidera (se tiver tocha)
 	luz.tochas_automaticas(self, LAYOUT, aventura.areas_iluminadas() if aventura else ["24", "23", "21", "22", "15", "20", "14", "10", "12"], 2)
+	if aventura:   # tochas a mais pedidas pela aventura (salas grandes): areas.<id>.tochas = [{pos, lado}]
+		var LD := {"N": Vector2i(0, -1), "S": Vector2i(0, 1), "O": Vector2i(-1, 0), "L": Vector2i(1, 0)}
+		for a in aventura.d.get("areas", {}):
+			for tc in aventura.d.areas[a].get("tochas", []):
+				luz.tocha_em(self, aventura.cel(str(a), str(tc.pos)), LD.get(str(tc.get("lado", "N")), Vector2i(0, -1)))
 	for l in luz.tochas: Sons.laco("tocha_parede", l, Vector3.ZERO)   # crepitar baixinho perto de cada tocha
 	visao = Visao.new(grade)
 	visao.tochas_parede = luz.tochas_cel.duplicate()
@@ -169,6 +174,11 @@ func _ready() -> void:
 	_vergas()
 	portas = Portas.new(self)
 	luz.set_nevoa(visao.textura(), Vector2(grade.W, grade.H))
+	for a in _args():   # capturas: áreas que contam como já vistas (--ver-areas=1,2,3)
+		if a.begins_with("--ver-areas="):
+			var lista := a.trim_prefix("--ver-areas=").split(",")
+			for c in grade.area:
+				if grade.area[c] in lista: visao.exploradas[c] = true; grade.marcar_explorada(c)
 	for n in ["marca_alcance", "marca_caminho", "marca_vez", "marca_portas", "marca_armadilhas", "marca_mestre"]:
 		var m := MeshInstance3D.new(); m.set_script(Marcas); add_child(m); set(n, m)
 	procurar = Procurar.new(self); procurar.desenhar()
@@ -1390,6 +1400,7 @@ func _atualizar_visao() -> void:
 	visao.atualizar_grupo(olhos, _acesas().map(func(h): return h.celula))
 	visao.atualizar_textura(mestre)
 	luz.atualizar_tochas(visao.exploradas, mestre)
+	if aventura: aventura.atualizar_props(visao.exploradas, mestre)
 	_atualizar_monstros_visiveis()
 	_desenhar_portas()
 	_desenhar_mestre()

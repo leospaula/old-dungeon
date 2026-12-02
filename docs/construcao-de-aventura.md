@@ -386,3 +386,36 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
 - O que falta de som por seção fica em `Sons por cena` no cofre; o validador recusa `som` que não existe.
 - **Escolha de material** (sons, arte): página local com um código por opção, prévia, link, caixa de marcar
   e campo de observação; o Leonardo devolve os códigos. É o padrão para qualquer decisão entre opções.
+
+### Cenário vivo: props além do livro (02/12)
+- **Regra:** a cada parte da aventura, levantar props e ajustes de cenário **além do que o livro pede**, para
+  a masmorra parecer antiga, meio abandonada e com gente e bicho morando nela, nunca vazia e nova. Os
+  props viram um **acervo** para a masmorra inteira; cada sala recebe só uma seleção (tudo junto polui).
+- **Como se escolhe:** página de escolha com o levantamento por sala (o do livro com código L, o resto
+  por tema: kit da masmorra, marcas de lugar antigo, sala a sala); depois outra com 2 versões de cada
+  rascunho. A Parte I teve 42 escolhidos (escolhas em `arte/rascunhos/aventura1/props-parte1/escolhas.json`).
+- **Gasto:** rascunho = imagem GPT Image 2.6 (~1,25 crédito do Higgsfield), com mesa, pilha e tocha como
+  referência de estilo. Modelo 3D (Tripo, 40 créditos) **só para o que entra na parte agora**; o resto
+  fica com o rascunho escolhido, para gerar quando uma sala pedir (`3d_depois` no escolhas.json).
+  `tools/gerar_props.py` gera e registra o id de cada tarefa (rodar desacoplado: `setsid nohup`), e
+  `--import` deixa a textura em 512 px (sem isso o pacote da Parte I foi a 305 MB).
+- **Tipos de prop** (`montagem` no catálogo, montados por `scripts/visual/cenario.gd`):
+  - `chao`: modelo no chão; tamanho por `altura_m` ou `largura_m` (medido no modelo); com os dois, a mesa
+    e o banco esticam no comprimento (o Tripo devolve a mesa alta demais se escalar só pelo comprimento);
+  - `parede`: costas na parede do `lado` (N/S/L/O) da casa; `costas` diz o lado chato do modelo (o Tripo
+    põe a frente em +x: costas `-x`);
+  - `decalque_parede` / `decalque_chao`: imagem com transparência num quadro (o renderizador do navegador
+    não tem Decal); a imagem tem que vir **sem pedra ou tijolo de fundo**, só a marca;
+  - `efeito`: `poeira` (partículas na luz), `goteira` (gota + poça com reflexo), `fumaca` (tocha apagada).
+  - `comportamento: "rato"`: fareja, dá corridinhas e foge para uma fresta quando o grupo chega perto.
+- **No uso** (props da área): `pos`, `giro` (múltiplo de 90), `lado`, `desloca` [x, z] em metros para
+  encostar em canto, `y_m` (ex.: restos em cima da mesa), `escala`. Props só aparecem depois que alguém
+  vê a casa deles. Sala grande ganha tochas a mais: `areas.<id>.tochas = [{pos, lado}]`. Toda tocha de
+  parede ganha fuligem acima, sozinha.
+- **Parte I montada:** cela (catre com cobertor, trapos e palha, balde, tigela, riscos de dias, argolas,
+  limo, teia, goteira, rato), vestíbulo (chaveiro, lista de presos, teia, prato com ossos), corredor
+  (tocha apagada com fumaça, ninho do goblin, rabiscos, limo, ossos, lajotas quebradas, teia, rato),
+  sala 4 (pilha de equipamento, mesa comprida com bancos e restos de jogo, cadeira, barris, brasão,
+  suporte de bestas, estandarte, cascalho, rachadura, lajotas, teia, rato, poeira, +2 tochas no sul).
+- **Cuidado ao mobiliar:** ver as casas que as cenas usam (`surgir`, `andar`) antes; prop de chão em
+  casa onde alguém para fica atravessado (o vestíbulo é todo usado: lá só coisa de parede ou de canto).
