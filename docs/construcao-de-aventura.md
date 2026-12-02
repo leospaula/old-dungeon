@@ -345,6 +345,34 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
 - Testes: `secao8_foge` (grupo surpreendido: foge), `secao8_luta` (goblin surpreendido: luta e cai),
   `secao8_ouvir` (ouviu: grupo não é surpreendido; perde a iniciativa: foge).
 
+### Seção 9 — os guardas da sala 4, fim da Parte I (02/12)
+- **Gatilho `entrar_area`:** alguém do grupo pisa na área; o grupo para ali e a cena começa. Com
+  `"estado": {chave: valor}` no `quando`, só dispara se o estado bater; com `"uma_vez": false`, pode repetir
+  (um evento não começa de novo enquanto ainda está rodando).
+- **"Um homem grita; 2 guardas entram pela outra porta"** → `surgir` os guardas na sala 5, `som voz_humano` +
+  `mensagem` com o grito, `abrir_porta P18` (já aberta se o goblin fugiu por ela) e `andar` para dentro.
+- **Continuidade da Seção 8:** `se goblin_fugiu = 1` → fala própria e combate com `surpresa: 0` (os guardas
+  não rolam surpresa); senão, os dois lados rolam (1–2).
+- **"PJs inconscientes → voltam à cela"** → `derrota`: passo `recapturar {area, pos}` (todos acordam com PV
+  cheios na cela, com o prisioneiro; sai da tela "O grupo caiu"), `fechar_porta`/`trancar_porta` P17, os
+  guardas voltam para a sala 4 e `estado guardas = de_volta`. As chaves do carcereiro ficaram com o grupo:
+  a porta ganhou a opção **Abrir com a chave** (`portas.<id>.abre_com`), e o evento `sala-4-revanche`
+  (entrar_area 4 + guardas = de_volta, uma_vez false) refaz a luta. A luta fica numa cena própria
+  (`sala-4-luta`) chamada pelas duas.
+- **"No bolso dos guardas, 1 poção para Axel e 1 por PJ"** → passo `beber {quem}` (com PV cheio ele guarda)
+  e `cada_um` com `item`.
+- **"Numa pilha: armaduras"** → no jogo o grupo começou **sem o próprio equipamento** (`inicio.sem_equipamento`,
+  guardado em `equipamento_em`: a pilha da sala 4). Passo `devolver_equipamento`: cada um pega de volta
+  armas, armadura, mochila e moedas, nos lugares de sempre; o que pegou no caminho vai para a mochila.
+- **"Fim da Parte I: anote monstros, poções, algemas, fugitivos"** → passo `fim_parte {parte}`: resumo no
+  registro e no diário, letreiro no centro da tela e `estado.parte-1 = concluida`.
+- **Luz:** a sala 4 é cercada por outras áreas e as tochas automáticas só iam em parede "de fora": ficou
+  sem tocha, e os guardas apareciam como "algo no escuro". Agora a parede entre duas áreas também recebe
+  tocha (fora portas, aberturas e grades); o vestíbulo ganhou a segunda tocha.
+- Testes: `secao9` (vitória, equipamento, fim da parte), `secao9_goblin` (goblin fugiu: guardas sem
+  surpresa), `secao9_cela` (perde com 1 PV, acorda na cela, abre com a chave, revanche). Argumentos novos de
+  teste: `--estado=chave:valor` (muda o estado da seção) e, no `--teste=sala4`, `--pv=1` e `--revanche`.
+
 ### Som das cenas (27/11)
 - Cada momento da aventura ganha som de três jeitos, nesta ordem de preferência:
   1. **automático pelo evento do jogo** (porta, grade, passo, golpe, dado, tocha): nada a escrever na cena;

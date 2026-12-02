@@ -90,12 +90,44 @@ func tochas_automaticas(raiz: Node3D, layout_path: String, areas: Array, por_are
 			elif not cel.has(k + Vector2i(-1, 0)): oeste.append(k)
 		norte.sort(); oeste.sort()
 		var lista := norte if norte.size() >= 2 else norte + oeste
+		var lados := {}   # célula -> direção da parede (para dentro da área: a tocha olha para lá)
+		for c in norte: lados[c] = Vector2i(0, -1)
+		for c in oeste: lados[c] = Vector2i(-1, 0)
+		if lista.size() < por_area:   # sala cercada por outras áreas (sala 4 da aventura 1): a parede
+			lista = []; lados = {}       # entre duas áreas também serve, fora portas, aberturas e grades
+			var livres := _passagens(L)
+			for d in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
+				var lado: Array = []
+				for k in cel:
+					if cel[k] != area: continue
+					var n: Vector2i = k + d
+					if cel.has(n) and (cel[n] == area or livres.has([k, n]) or livres.has([n, k]) \
+						or livres.has([str(cel[k]), str(cel[n])])): continue
+					lado.append(k)
+				lado.sort()
+				for k in lado: lados[k] = d
+				lista += lado
+				if lista.size() >= por_area * 2: break
 		for i in mini(por_area, lista.size()):
 			var c: Vector2i = lista[int((i + 0.5) * lista.size() / por_area)]
-			var na_norte := not cel.has(c + Vector2i(0, -1))
-			var pos := Vector3((c.x + 0.5) * CEL, 2.0, c.y * CEL + 0.2) if na_norte else Vector3(c.x * CEL + 0.2, 2.0, (c.y + 0.5) * CEL)
-			_tocha(raiz, pos, Vector3(0, 0, 1) if na_norte else Vector3(1, 0, 0))
+			var d: Vector2i = lados[c]
+			var pos := Vector3((c.x + 0.5 + d.x * 0.5) * CEL - d.x * 0.2, 2.0, (c.y + 0.5 + d.y * 0.5) * CEL - d.y * 0.2)
+			_tocha(raiz, pos, Vector3(-d.x, 0, -d.y))
 			tochas_cel.append(c)
+
+## Bordas entre áreas que não são parede: portas ([casa, casa]), aberturas e grades fixas ([área, área]).
+func _passagens(L: Dictionary) -> Dictionary:
+	var out := {}
+	for pt in L.get("portas", []):
+		for i in int(pt.get("largura", 1)):
+			var a := Vector2i(int(pt.x) - 1, int(pt.y) + i) if pt.orient == "v" else Vector2i(int(pt.x) + i, int(pt.y) - 1)
+			var b := Vector2i(int(pt.x), int(pt.y) + i) if pt.orient == "v" else Vector2i(int(pt.x) + i, int(pt.y))
+			out[[a, b]] = true
+	for ab in L.get("aberturas", []):
+		var par: Array = ab.entre if ab is Dictionary else ab
+		out[[str(par[0]), str(par[1])]] = true; out[[str(par[1]), str(par[0])]] = true
+	for g in L.get("grades_fixas", []): out[[str(g.entre[0]), str(g.entre[1])]] = true; out[[str(g.entre[1]), str(g.entre[0])]] = true
+	return out
 
 ## Luz fraca e fria espalhada numa área em penumbra (luz que vaza de fora, por grades ou frestas).
 func penumbra(raiz: Node3D, celulas: Array) -> void:

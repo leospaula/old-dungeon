@@ -300,6 +300,13 @@
      "som_ouvir": {
       "type": "string",
       "description": "O que se ouve dele atrás de uma porta (no lugar do som da criatura base). Só PdM hostil é ouvido."
+     },
+     "xp": {
+      "type": "integer",
+      "description": "XP por vencê-lo (sem isso, o da criatura base no bestiário)."
+     },
+     "moral": {
+      "type": "integer"
      }
     }
    }
@@ -767,9 +774,9 @@
   "gatilho": {
    "type": "object",
    "minProperties": 1,
-   "maxProperties": 1,
+   "maxProperties": 2,
    "additionalProperties": false,
-   "description": "Exatamente uma condição.",
+   "description": "Uma condição (e, se quiser, \"estado\": só dispara se o estado da aventura bater).",
    "properties": {
     "entrar_area": {
      "$ref": "#/$defs/area"
@@ -821,6 +828,10 @@
     "inicio": {
      "type": "number",
      "description": "Segundos depois de a aventura começar."
+    },
+    "estado": {
+     "type": "object",
+     "description": "Condição extra: {chave: valor} do estado da aventura."
     }
    }
   },
@@ -967,7 +978,11 @@
       "combate",
       "algemar",
       "surpresa",
-      "companheiro"
+      "companheiro",
+      "beber",
+      "devolver_equipamento",
+      "recapturar",
+      "fim_parte"
      ]
     },
     "quem": {
@@ -1067,6 +1082,10 @@
        "type": "string"
       }
      }
+    },
+    "parte": {
+     "type": "string",
+     "description": "fim_parte: id da parte (aventura.json partes)."
     }
    },
    "description": "Passo de cena (scripts/exploracao/cena.gd documenta cada tipo e os parâmetros)."

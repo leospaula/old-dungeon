@@ -1132,6 +1132,7 @@ func _ao_chegar(_c: Vector2i, metros: float, quem: Node3D) -> void:
 			procurar.elfo_passando(quem)
 			if (quem == heroi or quem.separado) and modo == "cauteloso" and not procurar.vasculhando: procurar.cauteloso(quem, _c)
 	if quem == heroi: _anotar_area()
+	if quem.lado == "grupo" and quem.vivo() and not combate.ativo and cena: cena.area_entrada(grade.area_de(_c))
 	if combate.ativo or quem.lado != "grupo" or procurar.vasculhando: return
 	# O tempo corre com quem lidera; quem anda separado conta só enquanto quem lidera está parado.
 	if quem != heroi and not (quem.separado and not heroi.andando()):
@@ -1974,6 +1975,89 @@ func descansar(comer: bool) -> void:
 	hud_ui.refazer()
 
 ## Bebe uma poção de cura (o item já saiu da ficha): anima, toca o som e cura `cura` PV (sem passar do máximo).
+## Capturados sem equipamento (aventura.json inicio.sem_equipamento): o que foi tirado de cada um volta
+## para os lugares de sempre (arma na mão, armadura no corpo, tochas no cinto, o resto na mochila). O que
+## ele pegou no caminho (poções, chaves, pão) vai para a mochila. Devolve os nomes do que voltou.
+func devolver_equipamento(h: Node3D) -> Array:
+	if aventura == null or not aventura.equipamento_guardado.has(h.ficha.id): return []
+	var g: Dictionary = aventura.equipamento_guardado[h.ficha.id]
+	aventura.equipamento_guardado.erase(h.ficha.id)
+	var f = h.ficha
+	var dados: Dictionary = f.p.duplicate(true)
+	dados.armas = g.armas; dados.equipamento = g.equipamento
+	var t = Ficha.new(dados, str(HEROIS.get(f.id, {}).get("distancia", "")))
+	var nomes: Array = []
+	for it in [t.mao_d, t.mao_e, t.corpo] + t.cinto + t.mochila:
+		if it == null: continue
+		var n := str(Ficha.info(it).get("nome", it.id))
+		nomes.append(n if int(it.qtd) <= 1 else "%s ×%d" % [n, int(it.qtd)])
+	if int(g.po) > 0: nomes.append("%d po" % int(g.po))
+	var tinha: Array = []
+	for it in [f.mao_d, f.mao_e, f.corpo] + f.cinto + f.mochila:
+		if it != null: tinha.append(it)
+	f.mao_d = t.mao_d; f.mao_e = t.mao_e; f.corpo = t.corpo; f.cinto = t.cinto; f.mochila = t.mochila
+	f.p.armas = g.armas; f.p.equipamento = g.equipamento
+	for it in tinha:
+		if f.receber(str(it.id), int(it.qtd)) < int(it.qtd):
+			_registrar("[color=#ff9a6a]%s não tem espaço para %s: fica no chão.[/color]" % [h.nome, Ficha.info(it).get("nome", it.id)])
+	f.moedas.po += int(g.po)
+	_aplicar_ficha(h)
+	h.empunhar(false)
+	_recalcular_grupo()
+	return nomes
+
+## O grupo caiu numa luta de cena que não mata (passo "recapturar"): todos acordam com PV cheios nas casas
+## livres mais perto de (area, pos), junto com os companheiros. Sai da tela de "O grupo caiu".
+func recapturar(area: String, pos: String) -> void:
+	fim = false; hud_centro.text = ""
+	var c0: Vector2i = aventura.cel(area, pos)
+	var casas: Array = grade.area.keys().filter(func(c): return grade.area[c] == area and grade.chao(c) and not grade.bloqueadas.has(c))
+	casas.sort_custom(func(a, b): return Vector2(a - c0).length() < Vector2(b - c0).length())
+	var todos: Array = herois_todos.filter(func(h): return is_instance_valid(h)) + companheiros.filter(func(c): return is_instance_valid(c))
+	for x in todos:
+		x.parar()
+		if casas.is_empty(): break
+		var caido: bool = not x.vivo()
+		x.desacordado = false; x.pv = x.pv_max
+		x.colocar(casas.pop_front()); x.empunhar(false)
+		if x.rotulo: x.rotulo.visible = false
+		if caido: x.acordar()
+	grupo = herois_todos.filter(func(h): return is_instance_valid(h) and h.vivo())
+	heroi = grupo[0]; luz.alvo = heroi
+	camera.alvo = heroi.position
+	_atualizar_visao()
+	hud_ui.definir_grupo(grupo); hud_ui.refazer()
+	_mudar_modo(modo, false)
+	await get_tree().create_timer(1.5).timeout
+
+## Fim de uma parte da aventura (passo "fim_parte"): o que o livro pede para anotar (monstros enfrentados,
+## poções guardadas, algemas levadas, quem fugiu) vai para o registro e para o diário.
+func fim_parte(parte: String) -> void:
+	var nome: String = aventura.nome_parte(parte)
+	var criaturas: Array = []
+	for d in diario:
+		if d.tipo == "criatura":
+			var t := str(d.texto).get_slice(" — ", 0)
+			if not criaturas.has(t): criaturas.append(t)
+	var pocoes := 0; var algemas := 0
+	for h in vivos():
+		pocoes += h.ficha.contar("poção de cura"); algemas += h.ficha.contar("algemas")
+	var fugiram: Array = []
+	if int(aventura.estado.get("goblin_fugiu", 0)) == 1: fugiram.append("o goblin da sala 3")
+	var linhas := [
+		"Monstros enfrentados: %s" % (", ".join(criaturas) if not criaturas.is_empty() else "nenhum"),
+		"Poções de cura guardadas: %d" % pocoes,
+		"Algemas levadas: %s" % ("sim" if algemas > 0 else "não"),
+		"Fugiram: %s" % (", ".join(fugiram) if not fugiram.is_empty() else "ninguém"),
+		"XP do grupo: %d" % xp_total]
+	_registrar("[color=#ffcf6a][b]Fim da %s[/b][/color]\n%s" % [nome.get_slice(" — ", 0), "\n".join(linhas.map(func(l): return "  · " + l))])
+	_diario("evento", "Fim da %s. %s." % [nome, "; ".join(linhas)])
+	aventura.estado[parte] = "concluida"
+	print("FIM_PARTE %s · %s" % [parte, " · ".join(linhas)])
+	hud_centro.text = "Fim da %s" % nome.get_slice(" — ", 0)
+	await get_tree().create_timer(3.0).timeout
+	hud_centro.text = ""
+
 func beber_pocao(h: Node3D, cura := "1d6+1") -> void:
 	Sons.tocar("pocao_beber", h)
 	if h.player and h.player.has_animation("beber"): h.tocar_anim("beber", 0.2)
@@ -2879,6 +2963,50 @@ func _linha_de_comando() -> void:
 		var gob: Node3D = pdms.get("goblin_sala3", null)
 		print("SALA3 estado: ", aventura.estado, " · goblin em cena=", gob != null, " · portas abertas: ", grade.porta_aberta.keys())
 		print("SALA3 aliados no último combate: ", combate.aliados.filter(func(x): return is_instance_valid(x)).map(func(x): return x.nome))
+	elif teste == "sala4":
+		# Seção 9 (--secao=9): o grupo anda da cela até a sala 4; dois guardas entram pela P18 e lutam.
+		# --estado=goblin_fugiu:1: os guardas não podem ser surpreendidos. --pv=1: o grupo entra com 1 PV
+		# (perde a luta, acorda na cela; com --revanche, abre a grade com as chaves e volta à sala 4).
+		await get_tree().create_timer(1.5).timeout   # a seção prepara o mundo (portas, prisioneiro, itens)
+		while cena.ativa: await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(1.0).timeout
+		if _args().has("--pv=1"):   # derrota certa: o grupo com 1 PV e, na primeira luta, guardas que não caem
+			for h in grupo: h.pv = 1
+			(func():
+				while not combate.ativo: await get_tree().process_frame
+				for g in ["guarda_1", "guarda_2"]:
+					if pdms.has(g): pdms[g].pv = 99; pdms[g].thac0 = 1
+				if pdms.has("prisioneiro"): pdms.prisioneiro.pv = 1).call()
+		for c in grade.area:   # o teste anda direto: as salas do caminho contam como já vistas
+			if grade.area[c] in ["1", "2", "3", "4"]: visao.exploradas[c] = true; grade.marcar_explorada(c)
+		var ir_sala4 := func():
+			var cam: Array[Vector2i] = _caminho_lider(heroi.celula, aventura.cel("4", "C2"))
+			print("SALA4 caminho até a sala 4: %d casas" % cam.size())
+			heroi.seguir(cam)
+		var esperar_calma := func():
+			var parada := 0.0
+			while parada < 4.0:
+				await get_tree().create_timer(0.5).timeout
+				parada = 0.0 if (cena.ativa or combate.ativo or heroi.andando()) else parada + 0.5
+		ir_sala4.call()
+		await esperar_calma.call()
+		var resumo := func(rotulo: String):
+			print("SALA4 %s: estado=%s" % [rotulo, aventura.estado])
+			for h in grupo:
+				print("SALA4 %s: %s área %s PV %d/%d CA %d arma %s poções %d" % [rotulo, h.nome, grade.area_de(h.celula), h.pv, h.pv_max, h.ca, h.arma, h.ficha.contar("poção de cura")])
+			print("SALA4 %s: P17 %s · fim=%s · guardas vivos: %s" % [rotulo, portas.de(portas.por_id.P17).estado, fim,
+				["guarda_1", "guarda_2"].filter(func(g): return pdms.has(g) and is_instance_valid(pdms[g]) and pdms[g].vivo())])
+		resumo.call("depois")
+		if _args().has("--revanche") and str(aventura.estado.get("guardas", "")) == "de_volta":
+			var chaveiro: Node3D = null
+			for h in grupo:
+				if h.ficha.contar("chaves") > 0: chaveiro = h
+			print("SALA4 chaves com: ", chaveiro.nome if chaveiro else "ninguém")
+			await portas.agir(portas.por_id.P17, chaveiro if chaveiro else heroi, "chave")
+			await get_tree().create_timer(1.0).timeout
+			ir_sala4.call()
+			await esperar_calma.call()
+			resumo.call("revanche")
 	elif teste == "descanso" or teste == "descanso_errantes":
 		# Descanso: come (ração 2, pão 1, até 3 PV por janela) e cura 1 PV por janela; tira o cansaço.
 		# Selado (portas pregadas): sem errantes. Sem selar (descanso_errantes, --dados=1): interrompido.

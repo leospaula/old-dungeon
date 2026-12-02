@@ -64,6 +64,15 @@ func opcoes(pt: Dictionary, q: Node) -> Array:
 		if bool(e.get("inquebravel", false)):
 			fo.ativo = false; fo.texto = "Forçar · impossível"; fo.dica = "Barras grossas de ferro: não cedem. Só com a chave."
 		out.append(fo)
+	if str(e.estado) == "trancada" and e.has("abre_com"):   # a chave certa (P17: as chaves do carcereiro)
+		var k := str(e.abre_com)
+		var nome_k := str(f.info({"id": k, "qtd": 1}).get("nome", k)).to_lower()
+		var ch := {"id": "chave", "texto": "Abrir com %s" % nome_k, "dica": "Gira a chave e abre.", "ativo": f.contar(k) > 0}
+		if not ch.ativo:
+			var tem: Array = ex.vivos().filter(func(h): return h.ficha.contar(k) > 0)
+			ch.dica = ("%s está com %s: escolha a carta dele(a)." % [tem[0].nome, nome_k]) if not tem.is_empty() else "Ninguém do grupo tem %s." % nome_k
+			if tem.is_empty(): ch = {}
+		if not ch.is_empty(): out.insert(1, ch)
 	if sabe == "trancada":
 		var o := {"id": "fechadura", "texto": "Abrir fechadura · %d%% · 1 turno" % f.pct_fechadura(), "dica": "Ferramentas de ladrão. Se falhar, só no próximo nível.", "ativo": true}
 		if not f.ladrao(): o.ativo = false; o.dica = "Só o ladrão abre fechaduras."; o.texto = "Abrir fechadura · só ladrão"
@@ -111,6 +120,7 @@ func agir(pt: Dictionary, q: Node3D, acao: String) -> void:
 			"desarmar": await _desarmar(pt, q)
 			"pregar": await _pregar(pt, q)
 			"despregar": await _despregar(pt, q)
+			"chave": await _com_chave(pt, q)
 		if is_instance_valid(q) and q.vivo() and not q.andando(): q.tocar("parado", 0.4)
 	ocupado = false
 	ex._checar_avistamento()
@@ -158,6 +168,16 @@ func tentar_abrir(pt: Dictionary, q: Node3D) -> bool:
 	if not q.vivo(): return false
 	ex._abrir_porta(pt, q.celula, q.nome)
 	return true
+
+## Abre a porta trancada com a chave dela (aventura.json portas.<id>.abre_com): destranca e abre.
+func _com_chave(pt: Dictionary, q: Node3D) -> void:
+	var e := de(pt)
+	Sons.tocar("chaves", q)
+	await ex.get_tree().create_timer(0.8).timeout
+	e.estado = "fechada"; e.erase("sabe"); ex.grade.barrar_porta(pt, false)
+	var oque := "a grade" if str(pt.get("tipo", "")) in ["grade", "cela"] else "a porta %s" % pt.id
+	ex._registrar("%s gira a chave: %s destranca." % [q.nome, oque])
+	ex._abrir_porta(pt, q.celula, q.nome)
 
 ## Ouvir na porta: o sucesso vale para a sala inteira do outro lado (diz se há monstros).
 ## Falha e sala vazia dão o mesmo texto. Quem ouviu marca os monstros: o grupo não é surpreendido

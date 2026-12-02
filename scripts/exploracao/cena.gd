@@ -65,6 +65,13 @@ extends RefCounted
 ##   estado   {chave, valor | soma}         contador da aventura (aventura.estado); nos textos, {estado:chave}
 ##   se       {estado: chave, min|max|igual: n}, {atributo: "con", min: n, quem} (só compara) ou
 ##            {teste: {atributo, contra | dificuldade}} (rola), entao, senao
+##   beber    {quem}                        PdM (ou alguém do grupo) bebe uma poção de cura (1d6+1 PV)
+##   devolver_equipamento {}               cada um do grupo pega de volta o que lhe tiraram no início
+##            (aventura.json inicio.equipamento_em): armas, armadura, mochila e moedas
+##   recapturar {area, pos}                 o grupo caiu: acorda ali (a cela) com PV cheios, junto com os
+##            companheiros; a luta perdida não é o fim do jogo (seguem fechar_porta/trancar_porta)
+##   fim_parte {parte}                      fim de uma parte da aventura: resumo no registro (monstros
+##            enfrentados, poções, algemas, quem fugiu) e estado.<parte> = "concluida"
 ##   item     {quem, item, qtd, de_estado}   dá o item (data/catalogos/itens.json) a alguém do grupo; com
 ##            de_estado, tira do contador e não dá mais do que ele tem
 ##   Opção de escolha com "teste": {atributo, contra: id do PdM | dificuldade: n}: teste da casa (Regras.
@@ -114,7 +121,23 @@ func eventos() -> Array:
 ## Gatilho {"porta_aberta": "P13"}: alguém do grupo abriu a porta (abrir, forçar, chave…).
 func porta_aberta(id: String) -> void:
 	for ev in eventos():
-		if str(ev.get("quando", {}).get("porta_aberta", "")) == id: disparar(ev)
+		if str(ev.get("quando", {}).get("porta_aberta", "")) == id and _quando_estado(ev): disparar(ev)
+
+## Gatilho {"entrar_area": "4"}: alguém do grupo pisou na área. Com "estado": {chave: valor} no quando, só
+## dispara se o estado da aventura bater (com "uma_vez": false, pode disparar de novo: a revanche).
+func area_entrada(area: String) -> void:
+	if ativa: return
+	for ev in eventos():
+		if str(ev.get("quando", {}).get("entrar_area", "")) != area or not _quando_estado(ev): continue
+		if bool(ev.get("uma_vez", true)) and _feitos.has(str(ev.get("id", ""))): continue
+		for h in ex.vivos() + ex.companheiros_vivos(): h.parar()   # quem entra para ali: a cena começa
+		disparar(ev)
+
+func _quando_estado(ev: Dictionary) -> bool:
+	var q: Dictionary = ev.get("quando", {}).get("estado", {})
+	for k in q:
+		if str(ex.aventura.estado.get(k, "")) != str(q[k]): return false
+	return true
 
 ## Dispara os eventos do gatilho "inicio" (segundos depois de a aventura começar).
 func comecar() -> void:
@@ -139,6 +162,11 @@ func comecar_secao(id: String) -> void:
 	ativa = true
 	await rodar(sec.get("preparar", []))
 	ex.aventura.estado.merge(sec.get("estado", {}), true)
+	for a in OS.get_cmdline_user_args():   # testes: --estado=goblin_fugiu:1,outra:x muda o estado da seção
+		if a.begins_with("--estado="):
+			for kv in a.trim_prefix("--estado=").split(","):
+				var v := kv.get_slice(":", 1)
+				ex.aventura.estado[kv.get_slice(":", 0)] = int(v) if v.is_valid_int() else v
 	ativa = false
 	await ex.get_tree().create_timer(float(sec.get("atraso", 1.0))).timeout
 	var ev_id := str(sec.get("evento", ""))
@@ -146,13 +174,17 @@ func comecar_secao(id: String) -> void:
 		if str(ev.get("id", "")) == ev_id: disparar(ev); return
 	if sec.has("cena"): rodar_cena(str(sec.cena))
 
+var _em_curso := {}   # eventos rodando agora (um evento que pode repetir não começa de novo no meio)
+
 func disparar(ev: Dictionary) -> void:
 	var id := str(ev.get("id", ""))
 	if bool(ev.get("uma_vez", true)) and _feitos.has(id): return
-	_feitos[id] = true
+	if _em_curso.has(id): return
+	_feitos[id] = true; _em_curso[id] = true
 	for f in ev.get("faz", []):
 		if (f as Dictionary).has("cena"): await rodar_cena(str(f.cena))
 		elif (f as Dictionary).has("mensagem"): ex._registrar(str(f.mensagem))
+	_em_curso.erase(id)
 	# Eventos encadeados: gatilho {"evento": id} roda depois deste (com "atraso" em segundos, se houver).
 	for outro in eventos():
 		if str(outro.get("quando", {}).get("evento", "")) == id:
@@ -304,6 +336,22 @@ func passo(p: Dictionary) -> void:
 			await rodar(p.get("vitoria" if r == "vitoria" else "derrota", []))
 		"companheiro":
 			ex.definir_companheiro(str(p.quem), bool(p.get("seguir", true)))
+		"beber":   # com PV cheio, guarda a poção
+			var q := quem(p); if q == null: return
+			if q.pv >= q.pv_max: ex._registrar("%s guarda a poção dele no bolso." % q.nome); return
+			await ex.beber_pocao(q)
+		"devolver_equipamento":
+			for h in ex.vivos():
+				var pegou: Array = ex.devolver_equipamento(h)
+				if not pegou.is_empty():
+					Sons.tocar("equipar", h)
+					ex._registrar("%s pega de volta: %s." % [h.nome, ", ".join(pegou)])
+					await ex.get_tree().create_timer(0.6).timeout
+			ex.hud_ui.refazer()
+		"recapturar":
+			await ex.recapturar(str(p.area), str(p.pos))
+		"fim_parte":
+			await ex.fim_parte(str(p.parte))
 		"algemar":
 			var q := quem(p); if q == null: return
 			Sons.tocar("correntes", q)

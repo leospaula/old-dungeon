@@ -162,6 +162,21 @@
    "retrato": "goblin",
    "som_ouvir": "um chiado nervoso e unhas raspando na pedra",
    "quer": "Não apanhar de ninguém. Se der, correr e avisar os guardas."
+  },
+  "guarda_desarmado": {
+   "nome": "Guarda",
+   "base": "guarda",
+   "atitude": "hostil",
+   "pv": 5,
+   "ca": 9,
+   "thac0": 19,
+   "dano": "1d4",
+   "arma": "socos",
+   "arma3d": "",
+   "empunhar": false,
+   "retrato": "guarda",
+   "xp": 5,
+   "quer": "Pôr os fugitivos de volta na cela antes que o feiticeiro saiba."
   }
  },
  "cenas": {
@@ -2293,6 +2308,404 @@
     ],
     "derrota": []
    }
+  ],
+  "sala-4": [
+   {
+    "faz": "surgir",
+    "quem": "guarda_1",
+    "pdm": "guarda_desarmado",
+    "area": "5",
+    "pos": "E2"
+   },
+   {
+    "faz": "surgir",
+    "quem": "guarda_2",
+    "pdm": "guarda_desarmado",
+    "area": "5",
+    "pos": "E3"
+   },
+   {
+    "faz": "som",
+    "som": "voz_humano",
+    "quem": "guarda_1"
+   },
+   {
+    "faz": "mensagem",
+    "texto": "Da sala ao lado, um homem grita: \"Fuja! Cuidado, Javal!\""
+   },
+   {
+    "faz": "som",
+    "som": "passo_bota",
+    "quem": "guarda_1"
+   },
+   {
+    "faz": "abrir_porta",
+    "porta": "P18",
+    "quem": "guarda_1"
+   },
+   {
+    "faz": "andar",
+    "quem": "guarda_1",
+    "area": "4",
+    "pos": "B4",
+    "correr": true,
+    "junto": true
+   },
+   {
+    "faz": "andar",
+    "quem": "guarda_2",
+    "area": "4",
+    "pos": "B5",
+    "correr": true
+   },
+   {
+    "faz": "esperar",
+    "quem": "guarda_1"
+   },
+   {
+    "faz": "olhar",
+    "quem": "guarda_1",
+    "para": "grupo"
+   },
+   {
+    "faz": "olhar",
+    "quem": "guarda_2",
+    "para": "grupo"
+   },
+   {
+    "faz": "se",
+    "estado": "goblin_fugiu",
+    "igual": 1,
+    "entao": [
+     {
+      "faz": "fala",
+      "quem": "guarda_1",
+      "texto": "O goblin não mentiu. Pra cela, todos vocês!"
+     },
+     {
+      "faz": "mensagem",
+      "texto": "Avisados pelo goblin, os guardas chegam prontos: não há como pegá-los de surpresa."
+     }
+    ],
+    "senao": [
+     {
+      "faz": "fala",
+      "quem": "guarda_1",
+      "texto": "Prisioneiros soltos?! Pra cela, já!"
+     }
+    ]
+   },
+   {
+    "faz": "fala",
+    "quem": "prisioneiro",
+    "texto": "São dois e estão de mãos vazias. Pra cima deles!"
+   },
+   {
+    "faz": "estado",
+    "chave": "guardas",
+    "valor": "luta"
+   },
+   {
+    "faz": "cena",
+    "id": "sala-4-luta"
+   }
+  ],
+  "sala-4-luta": [
+   {
+    "faz": "se",
+    "estado": "goblin_fugiu",
+    "igual": 1,
+    "entao": [
+     {
+      "faz": "combate",
+      "monstros": [
+       "guarda_1",
+       "guarda_2"
+      ],
+      "surpresa_grupo": 2,
+      "vitoria": [
+       {
+        "faz": "estado",
+        "chave": "guardas",
+        "valor": "vencidos"
+       },
+       {
+        "faz": "mensagem",
+        "texto": "Os dois guardas ficam estirados no chão da sala."
+       },
+       {
+        "faz": "andar",
+        "quem": "prisioneiro",
+        "ate": "guarda_1"
+       },
+       {
+        "faz": "mensagem",
+        "texto": "O prisioneiro revista os bolsos dos guardas: um frasco para cada um, e mais um."
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Poção de cura, uma pra cada. Essa aqui é minha."
+       },
+       {
+        "faz": "beber",
+        "quem": "prisioneiro"
+       },
+       {
+        "faz": "cada_um",
+        "cena": "sala-4-pocao"
+       },
+       {
+        "faz": "olhar",
+        "quem": "prisioneiro",
+        "para": {
+         "area": "4",
+         "pos": "F5"
+        }
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "E olha lá no canto: aquela pilha são as coisas de vocês."
+       },
+       {
+        "faz": "mensagem",
+        "texto": "Na pilha, jogados de qualquer jeito, estão as armas, as armaduras e as mochilas que tiraram de vocês."
+       },
+       {
+        "faz": "devolver_equipamento"
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Agora sim dá pra conversar com quem aparecer."
+       },
+       {
+        "faz": "fim_parte",
+        "parte": "parte-1"
+       }
+      ],
+      "derrota": [
+       {
+        "faz": "mensagem",
+        "texto": "O último soco acerta em cheio, e tudo escurece."
+       },
+       {
+        "faz": "recapturar",
+        "area": "1",
+        "pos": "B3"
+       },
+       {
+        "faz": "fechar_porta",
+        "porta": "P17"
+       },
+       {
+        "faz": "trancar_porta",
+        "porta": "P17"
+       },
+       {
+        "faz": "sumir",
+        "quem": "guarda_1"
+       },
+       {
+        "faz": "sumir",
+        "quem": "guarda_2"
+       },
+       {
+        "faz": "surgir",
+        "quem": "guarda_1",
+        "pdm": "guarda_desarmado",
+        "area": "4",
+        "pos": "B4"
+       },
+       {
+        "faz": "surgir",
+        "quem": "guarda_2",
+        "pdm": "guarda_desarmado",
+        "area": "4",
+        "pos": "B5"
+       },
+       {
+        "faz": "estado",
+        "chave": "guardas",
+        "valor": "de_volta"
+       },
+       {
+        "faz": "mensagem",
+        "texto": "Vocês acordam na cela, doloridos mas inteiros. Os guardas trancaram a grade e voltaram para a sala deles, sem revistar ninguém: as chaves do carcereiro continuam com vocês."
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Burros. Bom, de novo então. Dessa vez a gente bate primeiro."
+       }
+      ],
+      "surpresa": 0
+     }
+    ],
+    "senao": [
+     {
+      "faz": "combate",
+      "monstros": [
+       "guarda_1",
+       "guarda_2"
+      ],
+      "surpresa_grupo": 2,
+      "vitoria": [
+       {
+        "faz": "estado",
+        "chave": "guardas",
+        "valor": "vencidos"
+       },
+       {
+        "faz": "mensagem",
+        "texto": "Os dois guardas ficam estirados no chão da sala."
+       },
+       {
+        "faz": "andar",
+        "quem": "prisioneiro",
+        "ate": "guarda_1"
+       },
+       {
+        "faz": "mensagem",
+        "texto": "O prisioneiro revista os bolsos dos guardas: um frasco para cada um, e mais um."
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Poção de cura, uma pra cada. Essa aqui é minha."
+       },
+       {
+        "faz": "beber",
+        "quem": "prisioneiro"
+       },
+       {
+        "faz": "cada_um",
+        "cena": "sala-4-pocao"
+       },
+       {
+        "faz": "olhar",
+        "quem": "prisioneiro",
+        "para": {
+         "area": "4",
+         "pos": "F5"
+        }
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "E olha lá no canto: aquela pilha são as coisas de vocês."
+       },
+       {
+        "faz": "mensagem",
+        "texto": "Na pilha, jogados de qualquer jeito, estão as armas, as armaduras e as mochilas que tiraram de vocês."
+       },
+       {
+        "faz": "devolver_equipamento"
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Agora sim dá pra conversar com quem aparecer."
+       },
+       {
+        "faz": "fim_parte",
+        "parte": "parte-1"
+       }
+      ],
+      "derrota": [
+       {
+        "faz": "mensagem",
+        "texto": "O último soco acerta em cheio, e tudo escurece."
+       },
+       {
+        "faz": "recapturar",
+        "area": "1",
+        "pos": "B3"
+       },
+       {
+        "faz": "fechar_porta",
+        "porta": "P17"
+       },
+       {
+        "faz": "trancar_porta",
+        "porta": "P17"
+       },
+       {
+        "faz": "sumir",
+        "quem": "guarda_1"
+       },
+       {
+        "faz": "sumir",
+        "quem": "guarda_2"
+       },
+       {
+        "faz": "surgir",
+        "quem": "guarda_1",
+        "pdm": "guarda_desarmado",
+        "area": "4",
+        "pos": "B4"
+       },
+       {
+        "faz": "surgir",
+        "quem": "guarda_2",
+        "pdm": "guarda_desarmado",
+        "area": "4",
+        "pos": "B5"
+       },
+       {
+        "faz": "estado",
+        "chave": "guardas",
+        "valor": "de_volta"
+       },
+       {
+        "faz": "mensagem",
+        "texto": "Vocês acordam na cela, doloridos mas inteiros. Os guardas trancaram a grade e voltaram para a sala deles, sem revistar ninguém: as chaves do carcereiro continuam com vocês."
+       },
+       {
+        "faz": "fala",
+        "quem": "prisioneiro",
+        "texto": "Burros. Bom, de novo então. Dessa vez a gente bate primeiro."
+       }
+      ],
+      "surpresa": 2
+     }
+    ]
+   }
+  ],
+  "sala-4-pocao": [
+   {
+    "faz": "item",
+    "quem": "agente",
+    "item": "poção de cura",
+    "qtd": 1
+   }
+  ],
+  "sala-4-revanche": [
+   {
+    "faz": "olhar",
+    "quem": "guarda_1",
+    "para": "grupo"
+   },
+   {
+    "faz": "olhar",
+    "quem": "guarda_2",
+    "para": "grupo"
+   },
+   {
+    "faz": "fala",
+    "quem": "guarda_1",
+    "texto": "De novo vocês?! Como saíram?"
+   },
+   {
+    "faz": "estado",
+    "chave": "guardas",
+    "valor": "luta"
+   },
+   {
+    "faz": "cena",
+    "id": "sala-4-luta"
+   }
   ]
  },
  "eventos": [
@@ -2371,6 +2784,32 @@
    "faz": [
     {
      "cena": "sala-3"
+    }
+   ]
+  },
+  {
+   "id": "sala-4",
+   "quando": {
+    "entrar_area": "4"
+   },
+   "faz": [
+    {
+     "cena": "sala-4"
+    }
+   ]
+  },
+  {
+   "id": "sala-4-revanche",
+   "quando": {
+    "entrar_area": "4",
+    "estado": {
+     "guardas": "de_volta"
+    }
+   },
+   "uma_vez": false,
+   "faz": [
+    {
+     "cena": "sala-4-revanche"
     }
    ]
   }
@@ -2614,6 +3053,75 @@
      "pdm": "goblin_assustado",
      "area": "3",
      "pos": "D2"
+    },
+    {
+     "faz": "item",
+     "quem": "mais_forte",
+     "item": "poção de cura",
+     "qtd": 1
+    },
+    {
+     "faz": "item",
+     "quem": "mais_forte",
+     "item": "chaves",
+     "qtd": 1
+    },
+    {
+     "faz": "item",
+     "quem": "mais_forte",
+     "item": "algemas",
+     "qtd": 1
+    }
+   ],
+   "estado": {
+    "plano": "algemar",
+    "plano_isca": "Durgo",
+    "luta_cela": "vencida"
+   },
+   "atraso": 0.5
+  },
+  {
+   "id": "9",
+   "nome": "Os guardas da sala 4",
+   "nota": "Depois do goblin da sala 3: portas P17, P13 e P14 abertas, o prisioneiro anda com o grupo. Ao pisar na sala 4, dois guardas entram pela P18. Use --estado=goblin_fugiu:1 para o caminho em que o goblin avisou os guardas.",
+   "eventos_feitos": [
+    "carcereiro-chega",
+    "prisioneiro-dados",
+    "prisioneiro-chefe",
+    "paes",
+    "plano",
+    "luta-cela",
+    "sala-3"
+   ],
+   "preparar": [
+    {
+     "faz": "abrir_porta",
+     "porta": "P17"
+    },
+    {
+     "faz": "abrir_porta",
+     "porta": "P13"
+    },
+    {
+     "faz": "abrir_porta",
+     "porta": "P14"
+    },
+    {
+     "faz": "surgir",
+     "quem": "prisioneiro",
+     "pdm": "prisioneiro",
+     "area": "2",
+     "pos": "B2"
+    },
+    {
+     "faz": "olhar",
+     "quem": "prisioneiro",
+     "para": "grupo"
+    },
+    {
+     "faz": "companheiro",
+     "quem": "prisioneiro",
+     "seguir": true
     },
     {
      "faz": "item",

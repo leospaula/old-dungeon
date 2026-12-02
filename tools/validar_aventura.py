@@ -189,6 +189,7 @@ def main():
 
     # Eventos e objetivos
     def gatilho_ok(onde, g):
+        g = {k_: v_ for k_, v_ in g.items() if k_ != "estado"}   # "estado" é condição extra
         (k, v), = g.items()
         if k == "entrar_area": area_ok(onde, v)
         elif k == "porta_aberta" and v not in pl.portas: E(onde, f"porta {v} não existe")
