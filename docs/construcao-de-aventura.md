@@ -393,7 +393,7 @@ equipamento na sala 4 (F5). Retratos e modelos dos PdMs criados antes (arte no p
   props viram um **acervo** para a masmorra inteira; cada sala recebe só uma seleção (tudo junto polui).
 - **Como se escolhe:** página de escolha com o levantamento por sala (o do livro com código L, o resto
   por tema: kit da masmorra, marcas de lugar antigo, sala a sala); depois outra com 2 versões de cada
-  rascunho. A Parte I teve 42 escolhidos (escolhas em `arte/rascunhos/aventura1/props-parte1/escolhas.json`).
+  rascunho. A Parte I teve 42 escolhidos (escolhas em `arte/final/props/escolhas-parte1.json`; os rascunhos ficam em `arte/rascunhos/aventura1/props-parte1/`, fora do git, no backup do Drive).
 - **Gasto:** rascunho = imagem GPT Image 2.6 (~1,25 crédito do Higgsfield), com mesa, pilha e tocha como
   referência de estilo. Modelo 3D (Tripo, 40 créditos) **só para o que entra na parte agora**; o resto
   fica com o rascunho escolhido, para gerar quando uma sala pedir (`3d_depois` no escolhas.json).
