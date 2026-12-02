@@ -44,8 +44,8 @@
   "sem_equipamento": true,
   "equipamento_em": {
    "area": "4",
-   "pos": "F5",
-   "prop": "pilha-armaduras"
+   "pos": "G5",
+   "prop": "pilha-equipamento"
   }
  },
  "portas": {
@@ -71,21 +71,32 @@
     },
     {
      "tipo": "trapos-palha",
-     "pos": "C5",
+     "pos": "A1",
      "desloca": [
-      0,
-      0.2
+      -0.25,
+      -0.25
      ]
     },
     {
      "tipo": "palha-chao",
-     "pos": "B5"
+     "pos": "A1",
+     "escala": 0.9
     },
     {
      "tipo": "palha-chao",
-     "pos": "C3",
+     "pos": "D1",
      "giro": 90,
      "escala": 0.8
+    },
+    {
+     "tipo": "palha-chao",
+     "pos": "B4",
+     "escala": 0.7
+    },
+    {
+     "tipo": "esqueleto-acorrentado",
+     "pos": "C5",
+     "lado": "S"
     },
     {
      "tipo": "balde",
@@ -104,9 +115,43 @@
      ]
     },
     {
+     "tipo": "ossos-soltos",
+     "pos": "B5",
+     "desloca": [
+      0,
+      0.4
+     ],
+     "escala": 0.7
+    },
+    {
+     "tipo": "cascalho",
+     "pos": "D3",
+     "desloca": [
+      0.45,
+      0
+     ],
+     "escala": 0.45
+    },
+    {
+     "tipo": "cascalho",
+     "pos": "C5",
+     "desloca": [
+      0.4,
+      0.45
+     ],
+     "escala": 0.35
+    },
+    {
      "tipo": "riscos-dias",
      "pos": "A2",
-     "lado": "O"
+     "lado": "O",
+     "escala": 0.75,
+     "cor": [
+      0.62,
+      0.56,
+      0.5,
+      0.55
+     ]
     },
     {
      "tipo": "argolas-correntes",
@@ -128,7 +173,7 @@
      "pos": "C4",
      "desloca": [
       0.2,
-      0.1
+      -0.2
      ]
     },
     {
@@ -146,6 +191,14 @@
    "leitura": "Um vestíbulo estreito diante das celas, iluminado por tochas. Uma porta leva ao corredor.",
    "props": [
     {
+     "tipo": "mesa-carcereiro",
+     "pos": "A2",
+     "desloca": [
+      -0.15,
+      0.1
+     ]
+    },
+    {
      "tipo": "chaveiro",
      "pos": "C1",
      "lado": "N"
@@ -156,17 +209,23 @@
      "lado": "O"
     },
     {
+     "tipo": "manto-gancho",
+     "pos": "D2",
+     "lado": "L"
+    },
+    {
      "tipo": "teia-canto",
      "pos": "A1",
      "lado": "N"
     },
     {
      "tipo": "prato-ossos",
-     "pos": "A2",
+     "pos": "A1",
      "desloca": [
-      -0.45,
-      0.25
-     ]
+      -0.5,
+      -0.45
+     ],
+     "escala": 0.8
     }
    ]
   },
@@ -174,22 +233,13 @@
    "luz": "iluminado",
    "props": [
     {
-     "tipo": "mesa-carcereiro",
-     "pos": "B2"
-    },
-    {
      "tipo": "pilha-equipamento",
-     "pos": "F5",
-     "nome": "Pilha de equipamento"
-    },
-    {
-     "tipo": "cadeira-carcereiro",
-     "pos": "C3",
+     "pos": "G5",
      "desloca": [
-      -0.35,
-      -0.35
+      0.2,
+      0
      ],
-     "giro": 90
+     "nome": "Pilha de equipamento"
     },
     {
      "tipo": "mesa-comprida",
@@ -221,6 +271,15 @@
      "y_m": 0.85
     },
     {
+     "tipo": "cadeira-carcereiro",
+     "pos": "C4",
+     "desloca": [
+      0.25,
+      0
+     ],
+     "giro": 270
+    },
+    {
      "tipo": "barril",
      "pos": "G1",
      "desloca": [
@@ -248,9 +307,41 @@
      "lado": "L"
     },
     {
+     "tipo": "saco-de-dormir",
+     "pos": "C7",
+     "desloca": [
+      0,
+      0.1
+     ]
+    },
+    {
+     "tipo": "saco-de-dormir",
+     "pos": "D7",
+     "desloca": [
+      0.1,
+      0.15
+     ]
+    },
+    {
+     "tipo": "bau",
+     "pos": "E7",
+     "desloca": [
+      0,
+      0.35
+     ]
+    },
+    {
      "tipo": "estandarte",
      "pos": "D7",
      "lado": "S"
+    },
+    {
+     "tipo": "escudos-elmos",
+     "pos": "A6",
+     "desloca": [
+      -0.3,
+      0.3
+     ]
     },
     {
      "tipo": "cascalho",
@@ -319,6 +410,23 @@
      ]
     },
     {
+     "tipo": "caixote-quebrado",
+     "pos": "D1",
+     "desloca": [
+      -0.2,
+      -0.4
+     ]
+    },
+    {
+     "tipo": "tabuas-podres",
+     "pos": "C1",
+     "desloca": [
+      0.2,
+      -0.4
+     ],
+     "escala": 0.9
+    },
+    {
      "tipo": "rabiscos-goblin",
      "pos": "B1",
      "lado": "N"
@@ -333,8 +441,17 @@
      "pos": "B2",
      "desloca": [
       0,
-      0.35
+      0.4
      ]
+    },
+    {
+     "tipo": "cascalho",
+     "pos": "A2",
+     "desloca": [
+      -0.35,
+      0.4
+     ],
+     "escala": 0.5
     },
     {
      "tipo": "lajotas-quebradas",
@@ -347,7 +464,7 @@
     },
     {
      "tipo": "rato",
-     "pos": "D1",
+     "pos": "B1",
      "desloca": [
       0,
       -0.3
@@ -2726,7 +2843,7 @@
         "quem": "prisioneiro",
         "para": {
          "area": "4",
-         "pos": "F5"
+         "pos": "G5"
         }
        },
        {
@@ -2854,7 +2971,7 @@
         "quem": "prisioneiro",
         "para": {
          "area": "4",
-         "pos": "F5"
+         "pos": "G5"
         }
        },
        {

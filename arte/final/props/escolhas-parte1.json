@@ -77,23 +77,23 @@
   "restos-mesa",
   "barril",
   "suporte-bestas",
-  "brasao"
+  "brasao",
+  "esqueleto-acorrentado",
+  "manto-gancho",
+  "caixote-quebrado",
+  "tabuas-podres",
+  "saco-dormir",
+  "bau",
+  "escudos-elmos"
  ],
  "3d_depois": [
   "suporte-tocha-vazio",
-  "tabuas-podres",
   "estatua-quebrada",
-  "esqueleto-acorrentado",
   "ralo",
-  "manto-gancho",
   "barril-agua",
-  "caixote-quebrado",
   "braseiro",
-  "saco-dormir",
   "beliche",
-  "bau",
-  "prateleira-mantimentos",
-  "escudos-elmos"
+  "prateleira-mantimentos"
  ],
  "obs": "Versão escolhida de cada rascunho (02/12). Para gerar um depois: tools/tripo.py via o script de props, com arte/rascunhos/aventura1/props-parte1/<nome><versão>.png."
 }

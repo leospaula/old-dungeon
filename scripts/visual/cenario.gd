@@ -58,7 +58,7 @@ static func montar(info: Dictionary, pr: Dictionary, c0: Vector2i, w: int, h: in
 				raiz.position = centro + Vector3(0, 0.012 + 0.002 * (c0.x % 3), 0)
 			else:
 				var y := float(pr.get("y_m", info.get("decalque", {}).get("y_m", 1.4)))
-				var p := centro - dentro * (CEL * 0.5 - 0.035)
+				var p := centro - dentro * (CEL * 0.5 - 0.11)   # as pedras envelhecidas saltam da parede
 				p.y = y
 				raiz.position = p
 				raiz.basis = Basis(Vector3.UP.cross(dentro), Vector3.UP, dentro)   # o quad olha para +z: para dentro da sala
@@ -84,7 +84,7 @@ static func _modelo(info: Dictionary, pr: Dictionary) -> Node3D:
 	var e := float(pr.get("escala", 1.0))
 	var sv := Vector3.ONE * float(m.get("escala", 1.0)) * e
 	var medir := m.has("altura_m") or m.has("largura_m")
-	var cx := Luz.caixa_local(mod) if medir else AABB()
+	var cx := Luz.caixa_local(mod)   # também nos de escala direta: todo modelo fica apoiado no chão
 	if m.has("altura_m") and m.has("largura_m"):
 		# Os dois: altura certa e o eixo comprido esticado até a largura (mesa, banco).
 		var sa := float(m.altura_m) / cx.size.y
@@ -96,11 +96,10 @@ static func _modelo(info: Dictionary, pr: Dictionary) -> Node3D:
 		var s := float(m.altura_m) / cx.size.y if m.has("altura_m") else float(m.largura_m) / maxf(cx.size.x, cx.size.z)
 		sv = Vector3.ONE * s * e
 	mod.scale = sv
-	if medir:   # centrado e apoiado no chão (a base do modelo em y = 0)
-		mod.position = -Vector3(cx.get_center().x, cx.position.y, cx.get_center().z) * sv
-		var piv := Node3D.new(); piv.add_child(mod)   # o giro vira no centro do modelo
-		return piv
-	return mod
+	# Centrado e apoiado no chão (base do modelo em y = 0); o giro vira no centro do modelo.
+	mod.position = -Vector3(cx.get_center().x, cx.position.y, cx.get_center().z) * sv
+	var piv := Node3D.new(); piv.add_child(mod)
+	return piv
 
 ## Quadro com a imagem (transparência por recorte suave), recebe a luz das tochas.
 static func _decalque(info: Dictionary, pr: Dictionary) -> MeshInstance3D:

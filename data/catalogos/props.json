@@ -159,7 +159,11 @@
    "bloqueia": false,
    "acoes": [
     "revistar"
-   ]
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/saco-dormir.glb",
+    "largura_m": 1.9
+   }
   },
   "armario": {
    "nome": "Armário",
@@ -250,7 +254,11 @@
     "abrir",
     "arrombar",
     "revistar"
-   ]
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/bau.glb",
+    "largura_m": 0.85
+   }
   },
   "barril": {
    "nome": "Barril",
@@ -1196,6 +1204,91 @@
     "textura": "res://arte/final/decalques/lista-presos.png",
     "largura_m": 0.6,
     "y_m": 1.5
+   }
+  },
+  "esqueleto-acorrentado": {
+   "nome": "Esqueleto acorrentado",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "examinar",
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/esqueleto-acorrentado.glb",
+    "altura_m": 1.35,
+    "costas": "-x"
+   },
+   "montagem": "parede",
+   "y_m": 0.68
+  },
+  "manto-gancho": {
+   "nome": "Manto no gancho",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/manto-gancho.glb",
+    "altura_m": 1.3,
+    "costas": "-x"
+   },
+   "montagem": "parede",
+   "y_m": 1.4
+  },
+  "caixote-quebrado": {
+   "nome": "Caixote quebrado",
+   "categoria": "deposito",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/caixote-quebrado.glb",
+    "largura_m": 0.8
+   }
+  },
+  "tabuas-podres": {
+   "nome": "Tábuas podres",
+   "categoria": "estrutura",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/tabuas-podres.glb",
+    "largura_m": 1.0
+   }
+  },
+  "escudos-elmos": {
+   "nome": "Escudos e elmos amassados",
+   "categoria": "deposito",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [
+    "revistar"
+   ],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/escudos-elmos.glb",
+    "largura_m": 1.0
    }
   }
  }

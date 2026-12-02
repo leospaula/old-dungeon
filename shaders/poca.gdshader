@@ -19,10 +19,11 @@ void fragment() {
 	// anéis da gota caindo no centro
 	float t = fract(TIME * 0.7);
 	float anel = smoothstep(0.03, 0.0, abs(length(q) - t * 0.6)) * (1.0 - t) * 0.4;
-	ALBEDO = vec3(0.09, 0.085, 0.08);
-	ROUGHNESS = 0.06;
+	ALBEDO = vec3(0.16, 0.17, 0.18);
+	ROUGHNESS = 0.02;
 	METALLIC = 0.0;
-	SPECULAR = 0.9;
+	SPECULAR = 1.0;
+	RIM = 0.4;
 	NORMAL_MAP = vec3(0.5 + anel * 0.5, 0.5, 1.0);
-	ALPHA = borda * 0.5;
+	ALPHA = borda * 0.38;
 }
