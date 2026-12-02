@@ -11,6 +11,7 @@ uniform float grade_forca = 0.12;     // 0.12 exploração · 0.6 combate
 uniform float tinge = 0.55;           // quanto a cor do tipo de área tinge a laje
 uniform vec4 buracos[8];              // fossos: retângulos (x0, z0, x1, z1) sem chão em cima
 uniform int n_buracos = 0;
+uniform bool girar = false;           // cada ladrilho com giro/espelho sorteado (8 variações): esconde a repetição
 varying vec3 w;
 varying vec3 n_mundo;
 void vertex() {
@@ -25,7 +26,19 @@ void fragment() {
 		}
 	}
 	vec2 uv = w.xz / escala;
-	vec3 c = texture(cor_tex, uv).rgb;
+	mat2 M = mat2(1.0);
+	if (girar) {   // giro de 90° × k e espelho, sorteados por ladrilho; derivadas giradas evitam costura no mipmap
+		vec2 id = floor(uv);
+		float r = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
+		int k = int(r * 8.0);
+		float a = float(k % 4) * 1.5707963;
+		M = mat2(vec2(round(cos(a)), round(sin(a))), vec2(-round(sin(a)), round(cos(a))));
+		if (k >= 4) { M = M * mat2(vec2(-1.0, 0.0), vec2(0.0, 1.0)); }
+	}
+	vec2 uv_t = M * (fract(uv) - 0.5) + 0.5;
+	vec2 dx_t = M * dFdx(uv), dy_t = M * dFdy(uv);
+	if (!girar) { uv_t = uv; }
+	vec3 c = textureGrad(cor_tex, uv_t, dx_t, dy_t).rgb;
 	vec3 tinta = COLOR.rgb / max(max(COLOR.r, COLOR.g), max(COLOR.b, 0.001));   // matiz do tipo de área
 	c *= mix(vec3(1.0), tinta, tinge);
 	c *= vec3(0.92, 0.95, 1.0);                                                  // tira um pouco do laranja
@@ -35,7 +48,9 @@ void fragment() {
 	float v = nevoa(w, normalize(n_mundo));
 	ALBEDO = lembranca(c, v);
 	SPECULAR = 0.5 * smoothstep(0.08, 0.43, v);
-	NORMAL_MAP = texture(normal_tex, uv).rgb;
+	vec3 nt = textureGrad(normal_tex, uv_t, dx_t, dy_t).rgb * 2.0 - 1.0;
+	vec2 n_uv = transpose(M) * vec2(nt.x, -nt.y);   // do espaço da textura de volta ao do chão (verde = -v)
+	NORMAL_MAP = vec3(n_uv.x, -n_uv.y, nt.z) * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = 1.3;
 	ROUGHNESS = 0.88;
 }

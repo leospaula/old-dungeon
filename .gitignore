@@ -20,3 +20,6 @@ arte/animacoes/mixamo/
 HANDOFF.md
 atelie/arena/modelos/
 atelie/arena/bibliotecas/
+
+# Kits de terceiros (CC0) baixados: ficam fora do repositório; o que for usado é copiado para arte/final
+arte/terceiros/

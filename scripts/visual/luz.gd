@@ -30,6 +30,14 @@ func configurar(raiz: Node3D, masmorra: Node3D, ambiente: WorldEnvironment, carr
 	var parede_n: Texture2D = tex.call("res://arte/texturas/parede_normal.png")
 	chao_mat = ShaderMaterial.new(); chao_mat.shader = load("res://shaders/chao_luz.gdshader")
 	chao_mat.set_shader_parameter("cor_tex", laje); chao_mat.set_shader_parameter("normal_tex", laje_n)
+	# Piso alternativo assado de um modelo 3D (tools/assar_piso.*): --piso=<nome>[,metros]. Em avaliação (02/12).
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--piso="):
+			var p := arg.trim_prefix("--piso=").split(",")
+			chao_mat.set_shader_parameter("cor_tex", tex.call("res://arte/texturas/piso_%s_cor.png" % p[0]))
+			chao_mat.set_shader_parameter("normal_tex", tex.call("res://arte/texturas/piso_%s_normal.png" % p[0]))
+			chao_mat.set_shader_parameter("escala", float(p[1]) if p.size() > 1 else 1.5)
+			chao_mat.set_shader_parameter("girar", true)
 	_aplicar(masmorra.get_node("Chao"), chao_mat, false)
 	pedra_mat = ShaderMaterial.new(); var pedra := pedra_mat; pedra.shader = load("res://shaders/pedra_luz.gdshader")
 	pedra.set_shader_parameter("cor_tex", parede); pedra.set_shader_parameter("normal_tex", parede_n); pedra.set_shader_parameter("natural_tex", laje)
