@@ -109,6 +109,10 @@ func colocar_prop(raiz: Node3D, tipo: String, a: String, pos: String, giro := 0,
 		for x in w: cels.append(c0 + Vector2i(x, y))
 	if bool(info.get("bloqueia", false)):
 		for c in cels: grade.bloqueadas[c] = true
+	# Parede interna (entre duas áreas) tem 0,3 m de espessura e avança 0,15 m na casa; a de rocha fica na borda.
+	if pr.has("lado"):
+		var fora: Vector2i = {"N": Vector2i(0, -1), "S": Vector2i(0, 1), "L": Vector2i(1, 0), "O": Vector2i(-1, 0)}.get(str(pr.lado), Vector2i(0, -1))
+		pr = pr.duplicate(); pr["_recuo_parede"] = 0.15 if grade.area.has(c0 + fora) else 0.0
 	var no: Node3D = Cenario.montar(info, pr, c0, w, h, giro)
 	if no:
 		no.name = "Prop_%s_%s" % [tipo, pos]

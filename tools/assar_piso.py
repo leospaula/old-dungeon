@@ -2,7 +2,7 @@
 """Segunda etapa do `assar_piso.gd`: recorta a área das pedras (tira a moldura do ladrilho), gera o normal map
 a partir da altura e salva arte/texturas/piso_<nome>_cor.png e piso_<nome>_normal.png (1024 px).
 
-Uso: python3 tools/assar_piso.py <pasta-do-assar_piso.gd> <nome> [tamanho_m=1.0] [forca=1.0] [contraste=1.0] [escuro=0.55]
+Uso: python3 tools/assar_piso.py <pasta-do-assar_piso.gd> <nome> [tamanho_m=1.0] [forca=1.0] [contraste=1.0] [escuro=0.55] [manchas=0.45]
   tamanho_m: lado real do ladrilho em metros (só para a inclinação do relevo).
 """
 import sys
@@ -17,6 +17,7 @@ forca = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
 LADO = 1024
 CONTRASTE = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0   # >1 realça juntas e manchas
 ESCURO = float(sys.argv[6]) if len(sys.argv) > 6 else 0.55   # multiplica a cor (pedra escura)
+MANCHAS = float(sys.argv[7]) if len(sys.argv) > 7 else 0.45  # força das manchas de umidade (0–1)
 
 cor = Image.open(f"{pasta}/cor.png").convert("RGB")
 rg = np.asarray(Image.open(f"{pasta}/altura.png").convert("RGB")).astype(float)
@@ -69,7 +70,7 @@ lodo = np.array([0.30, 0.27, 0.20])                     # marrom-esverdeado de t
 c = c * (1 - 0.75 * fundo[..., None]) + lodo * 0.12 * fundo[..., None]
 c *= (1 - 0.35 * borda)[..., None]
 mancha = ruido_ciclico(6, 40) * 0.6 + ruido_ciclico(16, 12) * 0.4
-c *= (0.55 + 0.45 * mancha)[..., None]                  # umidade e sujeira em manchas grandes
+c *= (1 - MANCHAS + MANCHAS * mancha)[..., None]                  # umidade e sujeira em manchas grandes
 c *= (0.85 + 0.15 * rng.random((LADO, LADO)))[..., None]   # granulado
 cor = Image.fromarray((c.clip(0, 1) * 255).round().astype(np.uint8))
 

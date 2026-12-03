@@ -11,6 +11,7 @@ uniform float grade_forca = 0.12;     // 0.12 exploração · 0.6 combate
 uniform float tinge = 0.55;           // quanto a cor do tipo de área tinge a laje
 uniform vec4 buracos[8];              // fossos: retângulos (x0, z0, x1, z1) sem chão em cima
 uniform int n_buracos = 0;
+uniform vec3 tom = vec3(0.92, 0.95, 1.0);   // multiplica a cor da pedra (padrão: tira um pouco do laranja)
 uniform bool girar = false;           // cada ladrilho com giro/espelho sorteado (8 variações): esconde a repetição
 varying vec3 w;
 varying vec3 n_mundo;
@@ -41,7 +42,7 @@ void fragment() {
 	vec3 c = textureGrad(cor_tex, uv_t, dx_t, dy_t).rgb;
 	vec3 tinta = COLOR.rgb / max(max(COLOR.r, COLOR.g), max(COLOR.b, 0.001));   // matiz do tipo de área
 	c *= mix(vec3(1.0), tinta, tinge);
-	c *= vec3(0.92, 0.95, 1.0);                                                  // tira um pouco do laranja
+	c *= tom;
 	vec2 g = abs(fract(w.xz / cel + 0.5) - 0.5) * cel;
 	float largura = 0.015 + grade_forca * 0.04;
 	c = mix(c, vec3(0.05, 0.04, 0.03), (1.0 - smoothstep(0.0, largura, min(g.x, g.y))) * min(grade_forca * 1.4, 0.95));

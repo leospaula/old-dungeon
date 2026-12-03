@@ -67,10 +67,20 @@ def chamar(metodo, caminho, corpo=None):
     return _abrir(req)
 
 
+def chamar_v3(metodo, caminho, corpo=None):
+    req = urllib.request.Request(
+        API3 + caminho, method=metodo,
+        data=json.dumps(corpo).encode() if corpo is not None else None,
+        headers={"Authorization": f"Bearer {chave()}", "Content-Type": "application/json", "User-Agent": UA},
+    )
+    return _abrir(req)
+
+
 def enviar_imagem(caminho, versao=2):
     """Faz upload de uma imagem e devolve o token (v2: image_token; v3: file_token)."""
     limite = uuid.uuid4().hex
-    tipo = mimetypes.guess_type(caminho)[0] or "image/png"
+    tipo = {".glb": "model/gltf-binary", ".gltf": "model/gltf+json"}.get(os.path.splitext(caminho)[1].lower()) \
+        or mimetypes.guess_type(caminho)[0] or "image/png"
     with open(caminho, "rb") as f:
         conteudo = f.read()
     corpo = (

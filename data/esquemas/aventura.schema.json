@@ -665,7 +665,8 @@
         "$ref": "#/$defs/pos"
        },
        "giro": {
-        "$ref": "#/$defs/giro"
+        "enum": [0, 45, 90, 135, 180, 225, 270, 315],
+        "description": "Graus. Diagonais (45, 135…) só para props de 1×1, que não mudam de casas ao girar (ex.: trono no canto)."
        },
        "nome": {
         "type": "string"

@@ -842,7 +842,7 @@
    "acoes": [],
    "modelo3d": {
     "arquivo": "res://arte/final/3d/cadeira-carcereiro.glb",
-    "altura_m": 1.2
+    "altura_m": 1.3
    }
   },
   "prato-ossos": {
@@ -1290,6 +1290,153 @@
     "arquivo": "res://arte/final/3d/escudos-elmos.glb",
     "largura_m": 1.0
    }
+  },
+  "vela-tripla": {
+   "nome": "Castiçal de três velas",
+   "categoria": "luz",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/kt-CandleStick_Triple.glb",
+    "altura_m": 0.46
+   },
+   "origem": "Quaternius Fantasy Props MegaKit (CC0), retexturizado no Tripo",
+   "efeito": "vela",
+   "chamas": [
+    [
+     -0.18,
+     0.37,
+     0
+    ],
+    [
+     0,
+     0.49,
+     0
+    ],
+    [
+     0.18,
+     0.37,
+     0
+    ]
+   ]
+  },
+  "vela-toco": {
+   "nome": "Toco de vela",
+   "categoria": "luz",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/kit/Candle_1.gltf",
+    "altura_m": 0.13
+   },
+   "origem": "Quaternius Fantasy Props MegaKit (CC0), envelhecido (a retextura do Tripo saiu com dois lados pretos)",
+   "efeito": "vela",
+   "chamas": [
+    [
+     0,
+     0.16,
+     0
+    ]
+   ],
+   "energia": 0.8
+  },
+  "garrafa": {
+   "nome": "Garrafa",
+   "categoria": "decoracao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/kt-Bottle_1.glb",
+    "altura_m": 0.3
+   },
+   "origem": "Quaternius Fantasy Props MegaKit (CC0), retexturizado no Tripo"
+  },
+  "caneca-kit": {
+   "nome": "Caneca",
+   "categoria": "decoracao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/kt-Mug.glb",
+    "altura_m": 0.13
+   },
+   "origem": "Quaternius Fantasy Props MegaKit (CC0), retexturizado no Tripo"
+  },
+  "moedas": {
+   "nome": "Pilha de moedas",
+   "categoria": "decoracao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/kt-Coin_Pile.glb",
+    "altura_m": 0.06
+   },
+   "origem": "Quaternius Fantasy Props MegaKit (CC0), retexturizado no Tripo"
+  },
+  "livros-pilha": {
+   "nome": "Pilha de livros",
+   "categoria": "decoracao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/kt-Book_Stack_1.glb",
+    "altura_m": 0.2
+   },
+   "origem": "Quaternius Fantasy Props MegaKit (CC0), retexturizado no Tripo"
+  },
+  "corrente-rolo": {
+   "nome": "Corrente enrolada",
+   "categoria": "prisao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/kt-Chain_Coil.glb",
+    "altura_m": 0.08
+   },
+   "origem": "Quaternius Fantasy Props MegaKit (CC0), retexturizado no Tripo"
+  },
+  "calice": {
+   "nome": "Cálice",
+   "categoria": "decoracao",
+   "tamanho": [
+    1,
+    1
+   ],
+   "bloqueia": false,
+   "acoes": [],
+   "modelo3d": {
+    "arquivo": "res://arte/final/3d/kt-Chalice.glb",
+    "altura_m": 0.2
+   },
+   "origem": "Quaternius Fantasy Props MegaKit (CC0), retexturizado no Tripo"
   }
  }
 }

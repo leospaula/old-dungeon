@@ -272,12 +272,13 @@
     },
     {
      "tipo": "cadeira-carcereiro",
-     "pos": "C4",
+     "pos": "G7",
      "desloca": [
-      0.25,
-      0
+      0.12,
+      0.12
      ],
-     "giro": 270
+     "giro": 225,
+     "nome": "Trono do carcereiro"
     },
     {
      "tipo": "barril",
@@ -307,33 +308,13 @@
      "lado": "L"
     },
     {
-     "tipo": "saco-de-dormir",
-     "pos": "C7",
-     "desloca": [
-      0,
-      0.1
-     ]
-    },
-    {
-     "tipo": "saco-de-dormir",
-     "pos": "D7",
-     "desloca": [
-      0.1,
-      0.15
-     ]
-    },
-    {
-     "tipo": "bau",
-     "pos": "E7",
-     "desloca": [
-      0,
-      0.35
-     ]
-    },
-    {
      "tipo": "estandarte",
-     "pos": "D7",
-     "lado": "S"
+     "pos": "G7",
+     "lado": "S",
+     "desloca": [
+      -0.15,
+      0
+     ]
     },
     {
      "tipo": "escudos-elmos",
@@ -345,7 +326,7 @@
     },
     {
      "tipo": "cascalho",
-     "pos": "G7",
+     "pos": "F1",
      "desloca": [
       0.3,
       0.3
@@ -380,6 +361,118 @@
      "tamanho_m": [
       9,
       9
+     ]
+    },
+    {
+     "tipo": "vela-tripla",
+     "pos": "D4",
+     "desloca": [
+      0.95,
+      0.0
+     ],
+     "y_m": 0.85
+    },
+    {
+     "tipo": "garrafa",
+     "pos": "D4",
+     "desloca": [
+      0.25,
+      -0.2
+     ],
+     "y_m": 0.85
+    },
+    {
+     "tipo": "caneca-kit",
+     "pos": "D4",
+     "desloca": [
+      0.5,
+      0.15
+     ],
+     "y_m": 0.85
+    },
+    {
+     "tipo": "moedas",
+     "pos": "D4",
+     "desloca": [
+      -0.3,
+      0.2
+     ],
+     "y_m": 0.85
+    },
+    {
+     "tipo": "calice",
+     "pos": "D4",
+     "desloca": [
+      0.05,
+      0.2
+     ],
+     "y_m": 0.85
+    },
+    {
+     "tipo": "vela-toco",
+     "pos": "B7",
+     "desloca": [
+      0.35,
+      0.1
+     ]
+    },
+    {
+     "tipo": "livros-pilha",
+     "pos": "B7",
+     "desloca": [
+      0.1,
+      0.3
+     ]
+    },
+    {
+     "tipo": "garrafa",
+     "pos": "B7",
+     "desloca": [
+      -0.2,
+      0.35
+     ]
+    },
+    {
+     "tipo": "corrente-rolo",
+     "pos": "G4",
+     "desloca": [
+      0.1,
+      0.0
+     ]
+    },
+    {
+     "tipo": "vela-toco",
+     "pos": "F7",
+     "desloca": [
+      0.2,
+      0.2
+     ]
+    },
+    {
+     "tipo": "saco-de-dormir",
+     "pos": "C7",
+     "giro": 90,
+     "desloca": [
+      -0.1,
+      -0.25
+     ]
+    },
+    {
+     "tipo": "bau",
+     "pos": "D7",
+     "giro": 270,
+     "desloca": [
+      0,
+      0.4
+     ]
+    },
+    {
+     "tipo": "saco-de-dormir",
+     "pos": "E7",
+     "giro": 90,
+     "desloca": [
+      0.1,
+      -0.25
      ]
     }
    ],

@@ -45,7 +45,8 @@ static func montar(info: Dictionary, pr: Dictionary, c0: Vector2i, w: int, h: in
 			var ang := atan2(ref.x, ref.z) - atan2(dentro.x, dentro.z)
 			var b := Basis(Vector3.UP, -ang) * mod.transform.basis
 			var y := float(pr.get("y_m", info.get("y_m", 1.4)))
-			var na_parede := centro - dentro * (CEL * 0.5 - 0.03)
+			var recuo := float(pr.get("_recuo_parede", 0.0))   # face da parede interna (aventura.gd)
+			var na_parede := centro - dentro * (CEL * 0.5 - recuo - 0.03)
 			na_parede.y = y
 			raiz.position = na_parede
 			mod.transform = Transform3D(b, -(b * placa))
@@ -58,7 +59,7 @@ static func montar(info: Dictionary, pr: Dictionary, c0: Vector2i, w: int, h: in
 				raiz.position = centro + Vector3(0, 0.012 + 0.002 * (c0.x % 3), 0)
 			else:
 				var y := float(pr.get("y_m", info.get("decalque", {}).get("y_m", 1.4)))
-				var p := centro - dentro * (CEL * 0.5 - 0.11)   # as pedras envelhecidas saltam da parede
+				var p := centro - dentro * (CEL * 0.5 - float(pr.get("_recuo_parede", 0.0)) - 0.06)   # um pouco à frente da face
 				p.y = y
 				raiz.position = p
 				raiz.basis = Basis(Vector3.UP.cross(dentro), Vector3.UP, dentro)   # o quad olha para +z: para dentro da sala
@@ -73,7 +74,7 @@ static func montar(info: Dictionary, pr: Dictionary, c0: Vector2i, w: int, h: in
 			mod.rotation_degrees.y += float(info.get("modelo3d", {}).get("giro_modelo", 0.0)) - giro
 			raiz.position = centro + Vector3(0, float(pr.get("y_m", 0.0)), 0)
 			raiz.add_child(mod)
-	if info.has("efeito") and mont != "efeito": _efeito(raiz, str(info.efeito), pr)
+	if info.has("efeito") and mont != "efeito": _efeito(raiz, str(info.efeito), info.merged(pr, true))
 	return raiz
 
 ## Modelo do catálogo, já na escala certa (escala direta ou medida pela altura/largura desejada).
@@ -155,6 +156,22 @@ static func _efeito(raiz: Node3D, nome: String, pr: Dictionary) -> void:
 			mg.roughness = 0.1; gm.material = mg; g.mesh = gm
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			raiz.add_child(g)
+		"vela":   # chama(s) pequenas + luz quente fraca que tremula (luz.gd). Pontos em "chamas" [[x,y,z]...]
+			var pts: Array = pr.get("chamas", [[0.0, 0.2, 0.0]])
+			var meio := Vector3.ZERO
+			for c in pts:
+				var ch := MeshInstance3D.new(); var cq := QuadMesh.new(); cq.size = Vector2(0.04, 0.07)
+				var cm := StandardMaterial3D.new(); cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				cm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y; cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				cm.albedo_texture = _bolinha(); cm.albedo_color = Color(1.0, 0.78, 0.4)
+				cq.material = cm; ch.mesh = cq; ch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				ch.position = Vector3(float(c[0]), float(c[1]), float(c[2])); raiz.add_child(ch)
+				meio += ch.position / pts.size()
+			var l := OmniLight3D.new(); l.position = meio + Vector3(0, 0.08, 0)
+			l.light_color = Color(1.0, 0.7, 0.4); l.omni_range = float(pr.get("alcance_m", 4.0)); l.omni_attenuation = 1.3
+			l.light_energy = float(pr.get("energia", 1.0)) * pts.size()
+			l.set_meta("base", l.light_energy); l.set_meta("fase", randf() * 100.0); l.set_meta("rapida", true)
+			l.add_to_group("vela_luz"); raiz.add_child(l)
 		"fumaca":
 			var f := CPUParticles3D.new(); f.amount = 10; f.lifetime = 3.5; f.preprocess = 3.5
 			f.position = Vector3(0, float(pr.get("fumaca_y", 0.45)), 0) + LADOS.get(str(pr.get("lado", "N")), Vector3.ZERO) * 0.12

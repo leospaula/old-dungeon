@@ -30,14 +30,17 @@ func configurar(raiz: Node3D, masmorra: Node3D, ambiente: WorldEnvironment, carr
 	var parede_n: Texture2D = tex.call("res://arte/texturas/parede_normal.png")
 	chao_mat = ShaderMaterial.new(); chao_mat.shader = load("res://shaders/chao_luz.gdshader")
 	chao_mat.set_shader_parameter("cor_tex", laje); chao_mat.set_shader_parameter("normal_tex", laje_n)
-	# Piso alternativo assado de um modelo 3D (tools/assar_piso.*): --piso=<nome>[,metros]. Em avaliação (02/12).
+	# Piso alternativo (tools/assar_piso.*): --piso=<nome>[,metros[,girar 0/1]]. Em avaliação (02/12).
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--piso-tom="):   # --piso-tom=r,g,b (teste de tom do chão)
+			var t := arg.trim_prefix("--piso-tom=").split(",")
+			chao_mat.set_shader_parameter("tom", Vector3(float(t[0]), float(t[1]), float(t[2])))
 		if arg.begins_with("--piso="):
 			var p := arg.trim_prefix("--piso=").split(",")
 			chao_mat.set_shader_parameter("cor_tex", tex.call("res://arte/texturas/piso_%s_cor.png" % p[0]))
 			chao_mat.set_shader_parameter("normal_tex", tex.call("res://arte/texturas/piso_%s_normal.png" % p[0]))
 			chao_mat.set_shader_parameter("escala", float(p[1]) if p.size() > 1 else 1.5)
-			chao_mat.set_shader_parameter("girar", true)
+			chao_mat.set_shader_parameter("girar", p.size() < 3 or p[2] != "0")
 	_aplicar(masmorra.get_node("Chao"), chao_mat, false)
 	pedra_mat = ShaderMaterial.new(); var pedra := pedra_mat; pedra.shader = load("res://shaders/pedra_luz.gdshader")
 	pedra.set_shader_parameter("cor_tex", parede); pedra.set_shader_parameter("normal_tex", parede_n); pedra.set_shader_parameter("natural_tex", laje)
@@ -300,6 +303,9 @@ func _process(_dt: float) -> void:
 		if l.has_meta("base"):
 			var fz: float = l.get_meta("fase")
 			l.light_energy = float(l.get_meta("base")) * (0.9 + 0.06 * sin(s * 7.3 + fz) + 0.04 * sin(s * 13.1 + fz * 1.7))
+	for l in get_tree().get_nodes_in_group("vela_luz"):   # velas: tremor mais rápido e miúdo
+		var fv: float = l.get_meta("fase")
+		l.light_energy = float(l.get_meta("base")) * (0.88 + 0.08 * sin(s * 11.0 + fv) + 0.04 * sin(s * 23.0 + fv * 1.3))
 	if alvo == null: return
 	var p := alvo.global_position
 	for a in luzes_tocha:
